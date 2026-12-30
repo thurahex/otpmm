@@ -1,0 +1,30 @@
+.securityHub{display:grid;gap:16px;margin:12px 0}
+.securityIntro{display:flex;align-items:flex-start;gap:13px;padding:20px 22px;border-radius:20px;background:radial-gradient(circle at 92% 8%,#c7f89e22 0 11%,transparent 11.5%),linear-gradient(118deg,#08252e,#0a6658);color:white}
+.securityIntro>span{display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:14px;background:#ffffff16;color:#c7f89e}
+.securityIntro small{display:block;color:#b9f1dd;font-size:10.5px;font-weight:700;letter-spacing:1.4px}
+.securityIntro h2{margin:2px 0 4px;color:white;font-size:clamp(21px,3vw,28px);line-height:1.3;letter-spacing:-.4px}
+.securityIntro p{margin:0;max-width:75ch;color:#d2ebe4;font-size:13px;line-height:1.65}
+.securityGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.securityCard{display:grid;align-content:start;gap:12px;margin:0;padding:19px 20px;border:1px solid var(--line);border-radius:17px;background:var(--card);box-shadow:0 4px 18px #11294508}
+.securityCard.securityWide{grid-column:1/-1}
+.securityCardHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.securityCardHead>span{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:9px;background:var(--tint);color:var(--accent)}
+.securityCardHead h3{margin:0;font-size:16px;color:var(--ink)}
+.securityCardHead small{margin-left:auto;font-size:11px}
+.securityOn{display:inline-flex;align-items:center;gap:4px;margin-left:auto;padding:3px 8px;border-radius:999px;background:#dcfce7;color:#166534;font-size:11px;font-style:normal;font-weight:700}
+.securityCard p{margin:0;font-size:13px;line-height:1.65}
+.securityWarn{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:11px;background:#fff2d6;color:#855509!important}
+.securityWarn svg{flex:none;margin-top:3px}
+.securityFacts{display:grid;gap:8px;margin:0}
+.securityFacts>div{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding-top:8px;border-top:1px solid var(--line)}
+.securityFacts dt{font-size:12px;color:var(--soft)}
+.securityFacts dd{margin:0;font-size:13px;font-weight:600;color:var(--ink);text-align:right;overflow-wrap:anywhere}
+.securityForm{display:grid;gap:12px;margin:0}
+.securityForm label{display:grid;gap:5px;font-size:12.5px;font-weight:600;color:var(--ink)}
+.securityForm input{min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.securityPasswordPair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.securitySave{justify-self:start;min-height:41px;padding:8px 18px;border-radius:10px;background:#116c5b;color:white;font-size:13px;font-weight:700}
+.securityTips{padding:12px 14px;border-radius:12px;background:var(--bg)}
+.securityTips strong{display:block;margin-bottom:5px;font-size:12.5px;color:var(--ink)}
+.securityTips ul{margin:0;padding-left:18px;color:var(--soft);font-size:12px;line-height:1.65}
+@media(max-width:760px){.securityIntro{padding:17px;border-radius:17px}.securityGrid{grid-template-columns:1fr}.securityPasswordPair{grid-template-columns:1fr}.securityCard{padding:16px}.securitySave{width:100%}}

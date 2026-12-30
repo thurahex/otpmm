@@ -90,5 +90,15 @@ The existing test coverage does not replace a real Neon transaction test. Before
 - Live orders revalidate the current server quote at checkout and charge that fresh server price. The browser-submitted price is never trusted. If the wallet balance is insufficient for the current quote, checkout is rejected before any wallet debit.
 - Each order request uses a UUID-backed unique request key and an atomic wallet debit, preventing duplicate purchases and duplicate refunds on retries.
 - Sessions are opaque, hashed in the database, and expire after 24 hours. Password accounts are unverified and never administrators.
+- Administrator Google login requires a TOTP authenticator code. The first admin sign-in after this feature deploys enters a forced setup screen; save the one-time recovery codes shown there. Sessions carry an MFA flag, so the admin flag is never granted from Google identity alone.
+- Existing admin sessions created before MFA was enabled are treated as normal customer sessions. Sign out and sign in again to complete the authenticator challenge.
+- Local customer accounts can change their own password from the Security tab. Administrator Google accounts may optionally set/change an email password there; password admin login still requires TOTP. A password change revokes all other sessions and issues a fresh session.
 - Customer and admin order access is scoped by user id. The public order-update endpoint returns only a revision, not phone numbers or SMS content.
 - The local SQLite sandbox and its simulated ledger are not connected to a supplier order adapter.
+
+## Administrator 2FA and passwords
+
+- Open `/portal?tab=security` while signed in to change a password or review security status. Administrators also get an **Account security** link from `/admin`.
+- TOTP codes are six digits, rotate every 30 seconds, accept one adjacent step of clock drift, and cannot be replayed after a successful login.
+- Setup shows the Base32 key, a direct `otpauth://` link and eight single-use recovery codes. Recovery codes are stored only as SHA-256 hashes after setup. Use the recovery-code form on `/mfa` if the authenticator is lost.
+- MFA challenges expire after 10 minutes and are rate limited. Admin sessions expire after 24 hours.

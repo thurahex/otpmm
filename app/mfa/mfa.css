@@ -1,0 +1,36 @@
+.mfaWrap{display:grid;place-items:center;min-height:100vh;padding:28px 16px;background:radial-gradient(circle at 15% 10%,#0a665822,transparent 36%),var(--bg)}
+.mfaCard{width:min(590px,100%);padding:clamp(22px,4vw,38px);border:1px solid var(--line);border-radius:26px;background:var(--card);box-shadow:0 22px 60px #13382d18}
+.mfaBrand{display:flex;align-items:center;gap:9px;color:var(--soft);font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}
+.mfaBrand>span{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--tint);color:var(--accent)}
+.mfaHead{display:flex;align-items:center;gap:13px;margin:20px 0 10px}
+.mfaHead>div{min-width:0}
+.mfaHead small{display:block;font-size:12px;overflow-wrap:anywhere}
+.mfaHead h1{margin:2px 0 0;font-size:clamp(23px,4vw,31px);line-height:1.25;letter-spacing:-.5px}
+.mfaIcon{display:grid;place-items:center;width:52px;height:52px;flex:none;border-radius:16px;background:var(--tint);color:var(--accent)}
+.mfaLead{margin:0 0 18px;font-size:14px;line-height:1.7}
+.mfaAlert{margin:0 0 16px!important}
+.mfaKeyBox{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 8px;padding:15px 16px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.mfaKeyBox>div{min-width:0}
+.mfaKeyBox small{display:block;margin-bottom:4px;font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase}
+.mfaSecret{display:block;color:var(--ink);font:700 19px/1.6 Consolas,"Courier New",monospace;letter-spacing:2px;overflow-wrap:anywhere}
+.mfaLink{display:inline-flex;margin:2px 0 14px;font-size:13px}
+.mfaRecovery{margin:16px 0 18px;padding:15px 16px;border:1px solid #f0d59c;border-radius:14px;background:#fff8e8;color:#6d4b0e}
+.mfaRecoveryHead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.mfaRecoveryHead strong{display:block;font-size:13.5px}
+.mfaRecoveryHead small{display:block;margin-top:2px;color:#856329;font-size:12px;line-height:1.55}
+.mfaRecoveryHead .copy{flex:none;background:#fff1cf;color:#7a5208}
+.mfaCodes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:12px}
+.mfaCodes code{padding:7px 9px;border:1px solid #ecd39d;border-radius:8px;background:#fffdf6;color:#4f3507;font:650 13px/1.4 Consolas,"Courier New",monospace;letter-spacing:1px;text-align:center}
+.mfaForm{display:grid;gap:12px;margin:0}
+.mfaForm label{display:grid;gap:5px;font-size:12.5px;font-weight:650}
+.mfaCodeInput{min-height:58px!important;padding:10px 14px!important;text-align:center;color:var(--ink);font:700 28px/1.2 Consolas,"Courier New",monospace!important;letter-spacing:8px}
+.mfaPrimary{min-height:48px;border-radius:12px;background:#116c5b;color:white;font-size:14px;font-weight:700}
+.mfaSecondary{min-height:44px;border:1px solid var(--line);border-radius:11px;background:var(--tint);color:var(--accent);font-size:13px;font-weight:700}
+.mfaRecoveryUse{margin:14px 0 0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.mfaRecoveryUse summary{padding:10px 0;color:var(--soft);font-size:13px;cursor:pointer}
+.mfaRecoveryUse .mfaForm{padding-top:8px}
+.mfaFooter{display:grid;gap:10px;justify-items:center;margin-top:20px;padding-top:16px;border-top:1px solid var(--line);text-align:center}
+.mfaFooter form{margin:0}
+.mfaCancel{border:0;background:transparent;color:var(--soft);font-size:12.5px;min-height:36px;padding:5px 8px;text-decoration:underline}
+.mfaFooter small{font-size:11.5px;line-height:1.55}
+@media(max-width:520px){.mfaWrap{padding:16px 10px}.mfaCard{border-radius:20px}.mfaRecoveryHead{flex-direction:column}.mfaCodes{grid-template-columns:1fr 1fr}.mfaCodeInput{letter-spacing:6px!important}}

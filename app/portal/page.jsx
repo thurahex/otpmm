@@ -27,12 +27,13 @@ import {redirect} from 'next/navigation'
 import {preferences,offer,publicSettings} from '../../lib/directory.mjs'
 import {cookies} from 'next/headers'
 import {randomUUID} from 'node:crypto'
-import {MessagesSquare,Moon,LogOut,Wallet,Bookmark,LifeBuoy,Settings2,LayoutGrid,ShoppingBag} from 'lucide-react'
-import {database,current} from '../../lib/cloud.mjs'
+import {MessagesSquare,Moon,LogOut,Wallet,Bookmark,LifeBuoy,Settings2,LayoutGrid,ShoppingBag,ShieldCheck} from 'lucide-react'
+import {database,current,isAdmin} from '../../lib/cloud.mjs'
 import {configured} from '../../lib/receipts.mjs'
 import {update} from './actions'
 import Explorer from './Explorer'
 import Orders from './Orders'
+import Security from './Security'
 import './portal.css'
 import './market.css'
 import './orders.css'
@@ -42,8 +43,8 @@ export const maxDuration=60
 export default async function Portal({searchParams}){
  const q=await searchParams,jar=await cookies(),en=jar.get('lang')?.value==='en'
  const t=(a,b)=>en?a:b,token=jar.get('otp_session')?.value
- let count=0,activeOrders=0,orderRevision='',sql,user,failed=false,settings={price:500},balance=0,rows=[],orderViews=[],messages=[],members=[],ledger=[],stats={},logs=[]
- const menus=[['home',t('Explore','ရှာရန်'),LayoutGrid],['saved',t('Saved','သိမ်းထားသည်'),Bookmark],['orders',t('Orders','အော်ဒါ'),ShoppingBag],['wallet',t('Wallet','ငွေစာရင်း'),Wallet],['inbox',t('Notifications','အသိပေးချက်'),Bell],['support',t('Support','အကူအညီ'),LifeBuoy],['admin',t('Admin','စီမံရန်'),Settings2]]
+ let count=0,activeOrders=0,orderRevision='',sql,user,failed=false,settings={price:500},balance=0,rows=[],orderViews=[],messages=[],members=[],ledger=[],stats={},logs=[],security=null
+ const menus=[['home',t('Explore','ရှာရန်'),LayoutGrid],['saved',t('Saved','သိမ်းထားသည်'),Bookmark],['orders',t('Orders','အော်ဒါ'),ShoppingBag],['wallet',t('Wallet','ငွေစာရင်း'),Wallet],['inbox',t('Notifications','အသိပေးချက်'),Bell],['support',t('Support','အကူအညီ'),LifeBuoy],['security',t('Security','လုံခြုံရေး'),ShieldCheck],['admin',t('Admin','စီမံရန်'),Settings2]]
  const requested=String(q.tab||'home'),page=Math.min(10000,Math.max(1,parseInt(q.p)||1)),offset=(page-1)*20
  let tab=['signin','signup','privacy','terms'].includes(requested)?requested:'home'
  try{
@@ -71,7 +72,10 @@ export default async function Portal({searchParams}){
       const displayStatus=r.state==='completed'?'finished':r.state==='buying'||r.state==='waiting'?'pending':r.state==='received'?'received':r.state==='banned'?'banned':r.state==='review'?'review':r.state==='refunded'?(r.provider_status==='TIMEOUT'?'timeout':'canceled'):r.state
       return {id:r.id,amount:Number(r.amount),state:r.state,displayStatus,service:service||'',country:country||'',iso:r.quote?.iso||'',operator:r.quote?.operator||'',phone:r.phone||'',sms:Array.isArray(r.sms)?r.sms:[],created:new Date(r.created).toISOString(),expires:r.expires?new Date(r.expires).toISOString():null}
      })
-
+    }
+    if(tab==='security'){
+     const [member]=await sql`SELECT identity,password IS NOT NULL AS password_set,totp_enabled,jsonb_array_length(recovery) AS recovery_count FROM otpmm.members WHERE id=${user.id}`
+     if(member)security={method:member.identity.startsWith('google:')?'google':'password',passwordSet:Boolean(member.password_set),totpEnabled:Boolean(member.totp_enabled),recoveryCount:Number(member.recovery_count||0),adminMember:isAdmin({identity:member.identity,email:user.email})}
     }
    }
   }
@@ -111,6 +115,7 @@ export default async function Portal({searchParams}){
   FINISH_NOT_ALLOWED:['This order cannot be finished yet.','ဤအော်ဒါကို ယခု မပြီးဆုံးသေးပါ။'],
   FINISH_FAILED:['Could not finish the order. Please try again.','အော်ဒါကို ပြီးဆုံး၍ မရပါ။ ထပ်စမ်းပါ။'],
   ORDER_NOT_FOUND:['Order not found.','အော်ဒါ မတွေ့ပါ။'],
+  passwd:['Could not update password. Check your current password, use at least 12 characters and make sure both new passwords match.','စကားဝှက်ပြောင်း၍ မရပါ။ လက်ရှိစကားဝှက်ကို စစ်ပါ၊ အနည်းဆုံး ၁၂ လုံးသုံးပါ၊ စကားဝှက်အသစ်နှစ်ခု တူညီကြောင်း စစ်ပါ။'],
   google:['Google sign-in failed. Please try again.','Google အကောင့်ဝင်၍ မရပါ။']
  }
  const errorText=code=>{const m=errorMessages[code];return m?m[en?0:1]:t('Request failed. Check your details or try again later.','မအောင်မြင်ပါ။ အချက်အလက်ကို စစ်ပြီး ပြန်ကြိုးစားပါ။')}
@@ -137,17 +142,18 @@ export default async function Portal({searchParams}){
  <form action={update}>{base}<label>{t('Email','အီးမေးလ်')}<input type="email" name="email" autoComplete="email" required/></label>
  <label>{t('Password · 12 characters minimum','စကားဝှက် · အနည်းဆုံး ၁၂ လုံး')}<input name="password" type="password" autoComplete={signup?'new-password':'current-password'} minLength={12} maxLength={128} required/></label>
  {btn(signup?'signup':'signin',signup?t('Register','မှတ်ပုံတင်ရန်'):t('Sign in','ဝင်ရန်'))}</form>
- <p>{t('Use the same sign-in method each time. Google and password accounts are separate.','ဝင်ရောက်နည်း တစ်မျိုးတည်းကိုသာ အမြဲသုံးပါ။ Google နှင့် စကားဝှက်အကောင့် သီးခြားစီဖြစ်သည်။')}</p>
+ <p>{t('Use the same sign-in method each time. Google and password accounts are separate. Administrators can add an optional email password in Security; admin sign-in always requires 2FA.','ဝင်ရောက်နည်း တစ်မျိုးတည်းကိုသာ အမြဲသုံးပါ။ Google နှင့် စကားဝှက်အကောင့် သီးခြားစီဖြစ်သည်။ အက်ဒမင်များသည် Security တွင် စကားဝှက် ထပ်ထည့်နိုင်ပြီး အက်ဒမင်ဝင်ရောက်မှုတွင် 2FA အမြဲလိုအပ်သည်။')}</p>
  {cfg.signup&&<a href={'/portal?tab='+(signup?'signin':'signup')}>{signup?t('Sign in','ဝင်ရန်'):t('Create account','အကောင့်အသစ်ဖွင့်ရန်')} ↗</a>}</article>}
  {tab==='privacy'&&<article><h2>Privacy · ကိုယ်ရေးအချက်အလက်</h2><p>We store your account email, sign-in identifier, saved items, wallet activity, support messages and live order details in Neon. When you buy a number, the selected country, service and order status are shared with an external SMS provider to allocate the number and receive SMS; the SMS content is stored with your order. Session cookies keep you signed in for up to 24 hours. Uploaded transfer receipts are stored privately in Cloudflare R2 and accessible to their owner and administrators. Redact unrelated personal details. Request deletion through Support.</p><p>အကောင့်၊ ငွေစာရင်း၊ အကူအညီတောင်းစာနှင့် နံပါတ်အော်ဒါအချက်အလက်များကို သိမ်းဆည်းပါသည်။ နံပါတ်ဝယ်သောအခါ ပြင်ပ SMS ဝန်ဆောင်မှုပေးသူထံ နိုင်ငံ၊ ဝန်ဆောင်မှုနှင့် အော်ဒါအခြေအနေကို မျှဝေပြီး SMS ကို အော်ဒါတွင် သိမ်းဆည်းပါသည်။ ကိုယ်ရေးအချက်အလက်များကို ဖုံးထားပါ။ ဖျက်လိုပါက အကူအညီမှ ဆက်သွယ်ပါ။</p></article>}
  {tab==='terms'&&<Rules en={en} full/>}
  {user&&tab!=='home'&&tab!=='inbox'&&menus.some(x=>x[0]===tab)&&<>
- {tab!=='orders'&&tab!=='wallet'&&<h2>{menus.find(x=>x[0]===tab)[1]}</h2>}
+ {tab!=='orders'&&tab!=='wallet'&&tab!=='security'&&<h2>{menus.find(x=>x[0]===tab)[1]}</h2>}
  {tab==='wallet'&&<TopUp receipts={configured()} en={en} balance={balance} requestKey={randomUUID()} paused={cfg.paused} options={cfg.deposits&&!cfg.paused?methods(cfg).filter(m=>m.enabled):[]}/>} 
  {tab==='support'&&<article><form action={update}>{base}{hidden('key',randomUUID())}<textarea maxLength={500} name="title" placeholder={t('Describe your issue. Never share passwords or codes.','အခက်အခဲကို ရေးပါ။ စကားဝှက်နှင့် ကုဒ်များ မပို့ပါနှင့်။')} required/>{btn('ticket',t('Open ticket','အကူအညီ တောင်းရန်'))}</form></article>}
+ {tab==='security'&&security&&<Security en={en} email={user.email} method={security.method} passwordSet={security.passwordSet} admin={user.admin} adminMember={security.adminMember} totpEnabled={security.totpEnabled} recoveryCount={security.recoveryCount}/>}
 
  {tab==='orders'&&<Orders en={en} orders={orderViews}/>}
- {tab!=='orders'&&<>
+ {tab!=='orders'&&tab!=='security'&&<>
  {tab==='wallet'&&rows.length>0&&<h3>{t('Top-up requests','ငွေဖြည့်မှတ်တမ်း')}</h3>}
  {tab!=='wallet'&&!rows.length&&<article>{t('No activity yet','မှတ်တမ်း မရှိသေးပါ')}<a href="/portal">{t('Explore services','ဝန်ဆောင်မှုများ ရှာရန်')} ↗</a></article>}
  {rows.slice(0,20).map(r=><article key={r.id}>

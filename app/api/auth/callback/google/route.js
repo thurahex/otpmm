@@ -1,5 +1,5 @@
 import {NextResponse} from 'next/server'
-import {database,googleLogin,origin,cookieOptions} from '../../../../../lib/cloud.mjs'
+import {database,googleLogin,origin,cookieOptions,mfaCookieOptions} from '../../../../../lib/cloud.mjs'
 export async function GET(req){
  const home=origin()
  const params=req.nextUrl.searchParams
@@ -12,10 +12,16 @@ export async function GET(req){
   const {access_token}=await token.json()
   const profile=await fetch('https://openidconnect.googleapis.com/v1/userinfo',{headers:{Authorization:'Bearer '+access_token},cache:'no-store',signal:AbortSignal.timeout(10000)})
   if(!profile.ok)throw Error()
-  const sid=await googleLogin(await database(),await profile.json())
-  const res=NextResponse.redirect(home+'/portal')
+  const result=await googleLogin(await database(),await profile.json())
+  const res=NextResponse.redirect(home+(result?.mfa?'/mfa':'/portal'))
   res.cookies.delete('otp_google')
-  res.cookies.set('otp_session',sid,cookieOptions)
+  if(result?.mfa){
+   res.cookies.delete('otp_session')
+   res.cookies.set('otp_mfa',result.token,mfaCookieOptions)
+  }else{
+   res.cookies.delete('otp_mfa')
+   res.cookies.set('otp_session',result,cookieOptions)
+  }
   return res
  }catch{
   const res=NextResponse.redirect(home+'/portal?error=google')

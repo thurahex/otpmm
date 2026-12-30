@@ -11,7 +11,7 @@ import {offer,preferences,settingChange} from '../../lib/directory.mjs'
 import {cookies,headers} from 'next/headers'
 import {redirect} from 'next/navigation'
 import {randomUUID} from 'node:crypto'
-import {current,database,passwordLogin,hash,limit,cookieOptions} from '../../lib/cloud.mjs'
+import {current,database,passwordLogin,hash,limit,cookieOptions,mfaCookieOptions,session,updatePassword} from '../../lib/cloud.mjs'
 import {configured,compressReceipt,object} from '../../lib/receipts.mjs'
 import {snapshot} from '../../lib/feed.mjs'
 import {applySupplierOrder,refundHeldOrder} from '../../lib/orders.mjs'
@@ -49,9 +49,16 @@ export async function update(form){
   }else if(['signin','signup'].includes(op)){
    const ip=(await headers()).get('x-real-ip')||'local'
    await limit(sql,'auth:'+ip,30)
-   const sid=await passwordLogin(sql,String(form.get('email')),String(form.get('password')),op==='signup')
-   jar.set('otp_session',sid,cookieOptions)
-   next='/portal'
+   const result=await passwordLogin(sql,String(form.get('email')),String(form.get('password')),op==='signup')
+   if(result?.mfa){
+    jar.delete('otp_session')
+    jar.set('otp_mfa',result.token,mfaCookieOptions)
+    next='/mfa'
+   }else{
+    jar.delete('otp_mfa')
+    jar.set('otp_session',result,cookieOptions)
+    next='/portal'
+   }
   }else{
    const user=await current(sql,token)
    if(!user)throw Error()
@@ -65,7 +72,17 @@ export async function update(form){
    const request=uid+':'+op+':'+key
    await limit(sql,'user:'+uid,90)
    if(['ticket','deposit','saved','order'].includes(op)&&(!title||!/^[a-f0-9-]{36}$/.test(key)))throw Error()
-   if(op==='order'){
+   if(op==='passwd'){
+    await limit(sql,'passwd:'+uid,6)
+    const currentPassword=String(form.get('current')||''),nextPassword=String(form.get('password')||''),confirm=String(form.get('confirm')||'')
+    if(nextPassword!==confirm)fail('passwd')
+    await updatePassword(sql,user,currentPassword,nextPassword)
+    await sql`DELETE FROM otpmm.sessions WHERE uid=${uid}`
+    const sid=await session(sql,{...user,active:true},user.admin)
+    jar.set('otp_session',sid,cookieOptions)
+    await sql`INSERT INTO otpmm.log(actor,action,target) VALUES(${uid},'password',${uid})`
+    next='/portal?tab=security&ok=1'
+   }else if(op==='order'){
     if(!cfg.orders)fail('ORDERS_DISABLED')
     if(!supplierConfigured())fail('NO_SUPPLIER')
     const parts=title.split(' · '),product=parts[2]
