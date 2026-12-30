@@ -6,6 +6,7 @@ import {revalidatePath} from 'next/cache'
 import {blocked} from '../../lib/inbox.mjs'
 import {manage,resolveTransfer} from '../../lib/payments.mjs'
 import {rateConfig,internalTitle} from '../../lib/quotes.mjs'
+import {readSeo} from '../../lib/seo.mjs'
 import {offer,preferences,settingChange} from '../../lib/directory.mjs'
 import {cookies,headers} from 'next/headers'
 import {redirect} from 'next/navigation'
@@ -279,8 +280,8 @@ export async function update(form){
       credit AS (INSERT INTO otpmm.entries(uid,record,amount,reason,actor)
       SELECT uid,id,amount,${op},${uid} FROM changed WHERE ${op==='approve'||op==='refund'})
       SELECT id FROM changed`
-     }else if(['preferences','rule','deleteRule','rates'].includes(op)){
-      const updated=op==='rates'?{...settings.options,fx:rateConfig(form)}:settingChange(form,settings.options)
+     }else if(['seo','preferences','rule','deleteRule','rates'].includes(op)){
+      const updated=op==='seo'?{...settings.options,seo:readSeo(form)}:op==='rates'?{...settings.options,fx:rateConfig(form)}:settingChange(form,settings.options)
       if(op==='preferences'&&!valid)throw Error()
       command=sql`UPDATE otpmm.settings SET options=${JSON.stringify(updated)}::jsonb,price=${op==='preferences'?amount:settings.price},notice=CASE WHEN ${op==='preferences'} THEN ${title} ELSE notice END WHERE id=1 AND options=${JSON.stringify(settings.options)}::jsonb RETURNING id`
     }else if(op==='supplierCheck'){

@@ -1,3 +1,13 @@
+import {metadataFor,pages} from '../../lib/seo.mjs'
+export async function generateMetadata({searchParams}){
+ const q=await searchParams,key=String(q.tab||'home')
+ if(!Object.hasOwn(pages,key)||(await cookies()).has('otp_session'))return metadataFor(Object.hasOwn(pages,key)?'account':key)
+ try{
+  const sql=await database()
+  const [row]=await sql`SELECT options->'seo' AS seo FROM otpmm.settings WHERE id=1`
+  return metadataFor(key,row?.seo)
+ }catch{return metadataFor(key)}
+}
 import Rules from './Rules'
 import TopUp from './TopUp'
 import './responsive.css'

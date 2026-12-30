@@ -1,3 +1,5 @@
+import Seo from './Seo'
+export const metadata={title:'Admin | OTPmm',description:'OTPmm administration',robots:{index:false,follow:false}}
 import Finance from './Finance'
 import {hash} from '../../lib/cloud.mjs'
 import './manager.css'
@@ -86,7 +88,7 @@ export default async function Admin({searchParams}){
  {q.ok&&<div className="success" role="status">Changes saved</div>}
  {section==='overview'&&<Finance sql={sql} cfg={cfg}/>}
  {section==='overview'&&<div className="metrics">{cards.map(([key,title,value])=><a key={key} href={'/admin?section='+key+(key==='deposit'?'&status=pending':key==='ticket'?'&status=open':'')}><small>{title}</small><strong>{num(value)}</strong><ArrowUpRight size={15}/></a>)}</div>}
- {section==='inbox'?<Inbox sql={sql} uid={user.id} staff base={base} page={p}/>:section==='payments'?<Payments cfg={cfg} pending={counts.pending} base={base}/>:section==='rates'?<Rates key={hash(JSON.stringify(settings.options))} revision={hash(JSON.stringify(settings.options))} fx={cfg.fx} rules={cfg.rules} edits={cfg.edits||{}} hidden={cfg.hidden} five={cfg.five}/>:section==='reports'?<Reports sql={sql} range={q.range}/>:section==='settings'?<form className="settingsBox" action={update}>{base}
+ {section==='inbox'?<Inbox sql={sql} uid={user.id} staff base={base} page={p}/>:section==='payments'?<Payments cfg={cfg} pending={counts.pending} base={base}/>:section==='rates'?<Rates key={hash(JSON.stringify(settings.options))} revision={hash(JSON.stringify(settings.options))} fx={cfg.fx} rules={cfg.rules} edits={cfg.edits||{}} hidden={cfg.hidden} five={cfg.five}/>:section==='reports'?<Reports sql={sql} range={q.range}/>:section==='settings'?<><form className="settingsBox" action={update}>{base}
  <div className="settingCols"><section><h3>Storefront</h3>
  <label>Display name<input name="brand" required maxLength={32} defaultValue={cfg.brand}/></label>
  <label>Default country<input name="country" defaultValue={cfg.country}/></label>
@@ -99,7 +101,7 @@ export default async function Admin({searchParams}){
  <button type="submit" name="op" value="supplierCheck" formNoValidate disabled={!hasSupplierKey}>Check 5SIM connection</button>
  <small>Purchases use the live quote, the lowest in-stock operator and a supplier price cap. Customer payments are still manually reviewed.</small>
  <label>Hide countries or platforms<textarea name="hidden" placeholder="Comma-separated names" defaultValue={cfg.hidden.join(', ')}/></label>
- </section></div><div className="foot"><small>Live purchases spend your 5SIM balance. Configure exchange rates and profit before enabling them.</small><button name="op" value="preferences">Save settings</button></div></form>:
+ </section></div><div className="foot"><small>Live purchases spend your 5SIM balance. Configure exchange rates and profit before enabling them.</small><button name="op" value="preferences">Save settings</button></div></form><Seo seo={cfg.seo} base={base} update={update}/></>:
  <section className="tableBox">
  <div className="tools">{section==='overview'&&<h3>Needs review</h3>}
  <form><input type="hidden" name="section" value={section}/><label><Search size={16}/><input name="search" type="search" placeholder={catalog?'Platform or country':'Search…'} defaultValue={search}/></label>
