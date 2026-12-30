@@ -17,3 +17,8 @@ html:has(.mobileDrawer[open]),body:has(.mobileDrawer[open]){overflow:hidden}
  body .mobileDrawer a,body .mobileDrawer nav a[aria-current]{display:flex;align-items:center;flex-direction:row;gap:14px;padding:13px 14px;font-size:15px;border-radius:12px;color:inherit}
  body .mobileDrawer nav a[aria-current]{background:var(--tint);color:var(--accent)}
 }
+
+body dialog.mobileDrawer>div{justify-content:flex-start;gap:12px;padding-left:0;min-height:48px;padding-top:max(0px,calc(var(--menu-top) - 14px))}
+body dialog.mobileDrawer>div>button{position:fixed;top:var(--menu-top);left:var(--menu-left);width:40px;height:42px;background:var(--card);z-index:1}
+body dialog.mobileDrawer>div>strong{margin-left:calc(var(--menu-left) + 36px)}
+body dialog.mobileDrawer>div{position:sticky;top:0;background:var(--card)}

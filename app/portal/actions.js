@@ -1,4 +1,5 @@
 'use server'
+import {blocked} from '../../lib/inbox.mjs'
 import {manage,resolveTransfer} from '../../lib/payments.mjs'
 import {rateConfig,internalTitle} from '../../lib/quotes.mjs'
 import {offer,preferences,settingChange} from '../../lib/directory.mjs'
@@ -24,6 +25,7 @@ export async function update(form){
   const sql=await database()
   const [settings]=await sql`SELECT price,options FROM otpmm.settings WHERE id=1`
   const cfg=preferences(settings.options)
+  if(blocked(cfg,op))throw Error()
   if((op==='signup'&&!cfg.signup)||(op==='deposit'&&!cfg.deposits))throw Error()
   if(op==='out'){
    if(token)await sql`DELETE FROM otpmm.sessions WHERE token=${hash(token)}`
@@ -77,10 +79,27 @@ export async function update(form){
      if(cleared.length)await object('DELETE',name)
      throw Error()
     }
+   }else if(op==='read'){
+    const staff=tab==='admin',latest=String(form.get('latest'))
+    if((staff&&!user.admin)||!/^\d{1,19}$/.test(latest))throw Error()
+    await sql`INSERT INTO otpmm.seen(uid,staff,latest)
+     SELECT ${uid},staff,id FROM otpmm.notifications WHERE id=${latest} AND staff=${staff} AND (uid IS NULL OR uid=${uid})
+     ON CONFLICT(uid,staff) DO UPDATE SET latest=greatest(otpmm.seen.latest,excluded.latest)`
    }else if(!user.admin)throw Error()
    else{
     let command
-    if(['saveMethod','removeMethod','paymentSwitch'].includes(op)){
+    if(op==='announce'){
+     const audience=form.get('audience'),customer=Number(form.get('customer')||0)
+     if(!title||!['one','all'].includes(audience)||!Number.isSafeInteger(customer)||(audience==='one'&&customer<1)||(audience==='all'&&customer))throw Error()
+     command=sql`WITH sent AS (INSERT INTO otpmm.dispatches(token) VALUES(${key}::uuid) ON CONFLICT DO NOTHING RETURNING token),
+     deliveries AS (INSERT INTO otpmm.notifications(uid,body) SELECT id,${title} FROM otpmm.members WHERE active AND (${audience==='all'} OR id=${customer}) AND EXISTS(SELECT 1 FROM sent) RETURNING uid)
+     INSERT INTO otpmm.notifications(staff,body) SELECT true,'Sent to '||count(*)||' · '||${title} FROM deliveries HAVING count(*)>0 RETURNING id`
+    }else if(op==='service'){
+     if(!['pause','resume'].includes(form.get('mode')))throw Error()
+     const paused=form.get('mode')==='pause'
+     command=sql`WITH changed AS (UPDATE otpmm.settings SET options=jsonb_set(options,'{paused}',to_jsonb(${paused}::boolean)) WHERE id=1 AND coalesce((options->>'paused')::boolean,false)<>${paused} RETURNING id)
+     INSERT INTO otpmm.notifications(staff,body) SELECT staff,${paused?'Maintenance in progress. Top-ups and new requests are paused.':'Maintenance ended. Check the wallet for available methods.'} FROM changed CROSS JOIN (VALUES(true),(false)) AS audiences(staff) RETURNING id`
+    }else if(['saveMethod','removeMethod','paymentSwitch'].includes(op)){
      const updated=manage(settings.options||{},form,randomUUID())
      command=sql`UPDATE otpmm.settings SET options=${JSON.stringify(updated)}::jsonb WHERE id=1 AND options=${JSON.stringify(settings.options)}::jsonb RETURNING id`
     }else if(['approve','reject','close'].includes(op)){

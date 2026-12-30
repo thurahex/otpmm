@@ -18,11 +18,11 @@ export default function Drawer({children,label='Menu',closeLabel='Close menu'}){
   }
  },[open])
  return <>
-  <button type="button" className="menuToggle" aria-label={label} aria-expanded={open} aria-haspopup="dialog" onClick={()=>{dialog.current.showModal();setOpen(true)}}><Menu size={21}/></button>
+  <button type="button" className="menuToggle" aria-label={label} aria-expanded={open} aria-haspopup="dialog" onClick={()=>{const pos=dialog.current.previousElementSibling.getBoundingClientRect();dialog.current.style.setProperty("--menu-left",pos.left+"px");dialog.current.style.setProperty("--menu-top",pos.top+"px");dialog.current.showModal();setOpen(true)}}><Menu size={21}/></button>
   <dialog className="mobileDrawer" ref={dialog} aria-label={label} onClose={()=>setOpen(false)} onClick={e=>{
    if(e.target.closest('a')||e.clientX>e.currentTarget.getBoundingClientRect().right)e.currentTarget.close()
   }}>
-   <div><strong>{label}</strong><button type="button" aria-label={closeLabel} onClick={()=>dialog.current.close()}><X size={21}/></button></div>
+   <div><button type="button" aria-label={closeLabel} onClick={()=>dialog.current.close()}><X size={21}/></button><strong>{label}</strong></div>
    {children}
   </dialog>
  </>

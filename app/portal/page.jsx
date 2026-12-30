@@ -1,3 +1,6 @@
+import Inbox from '../Inbox'
+import {unread} from '../../lib/inbox.mjs'
+import {Bell} from 'lucide-react'
 import {methods} from '../../lib/payments.mjs'
 import Drawer from '../Drawer'
 import {customerTitle} from '../../lib/quotes.mjs'
@@ -17,8 +20,8 @@ import './market.css'
 export default async function Portal({searchParams}){
  const q=await searchParams,jar=await cookies(),en=jar.get('lang')?.value==='en'
  const t=(a,b)=>en?a:b,token=jar.get('otp_session')?.value
- let sql,user,failed=false,settings={price:500},balance=0,rows=[],messages=[],members=[],ledger=[],stats={},logs=[]
- const menus=[['home',t('Explore','ရှာရန်'),LayoutGrid],['saved',t('Saved','သိမ်းထားသည်'),Bookmark],['orders',t('Orders','အော်ဒါ'),ShoppingBag],['wallet',t('Wallet','ငွေစာရင်း'),Wallet],['support',t('Support','အကူအညီ'),LifeBuoy],['admin',t('Admin','စီမံရန်'),Settings2]]
+ let count=0,sql,user,failed=false,settings={price:500},balance=0,rows=[],messages=[],members=[],ledger=[],stats={},logs=[]
+ const menus=[['home',t('Explore','ရှာရန်'),LayoutGrid],['saved',t('Saved','သိမ်းထားသည်'),Bookmark],['orders',t('Orders','အော်ဒါ'),ShoppingBag],['wallet',t('Wallet','ငွေစာရင်း'),Wallet],['inbox',t('Notifications','အသိပေးချက်'),Bell],['support',t('Support','အကူအညီ'),LifeBuoy],['admin',t('Admin','စီမံရန်'),Settings2]]
  const requested=String(q.tab||'home'),page=Math.min(10000,Math.max(1,parseInt(q.p)||1)),offset=(page-1)*20
  let tab=['signin','signup','privacy','terms'].includes(requested)?requested:'home'
  try{
@@ -29,6 +32,7 @@ export default async function Portal({searchParams}){
    if(user){
     if(!['terms','privacy'].includes(tab))tab=menus.some(([key])=>key===requested&&(key!=='admin'||user.admin))?requested:'home'
     const [info]=await sql`SELECT price,notice,options,(SELECT coalesce(sum(amount),0) FROM otpmm.entries WHERE uid=${user.id}) AS balance FROM otpmm.settings WHERE id=1`
+    count=await unread(sql,user.id,false)
     settings=info;balance=Number(info.balance)
     if(['wallet','orders','saved','support'].includes(tab)){
      const kind={wallet:'deposit',orders:'order',saved:'saved',support:'ticket'}[tab]
@@ -60,11 +64,13 @@ export default async function Portal({searchParams}){
  {failed&&<p role="alert">{t('Database unavailable. Please retry shortly.','ဒေတာဘေ့စ် ချိတ်ဆက်၍ မရသေးပါ။ ခဏနေ ပြန်ကြိုးစားပါ။')} <a href="/catalog">Catalog</a></p>}
  {q.error&&<p role="alert">{q.error==='order'?t('SMS orders are paused.','အော်ဒါများ ခေတ္တရပ်ထားပါသည်။'):q.error==='google'?t('Google sign-in failed. Please try again.','Google အကောင့်ဝင်၍ မရပါ။'):t('Request failed. Check your details or try again later.','မအောင်မြင်ပါ။ အချက်အလက်ကို စစ်ပြီး ပြန်ကြိုးစားပါ။')}</p>}
  {q.ok&&<p role="status">{t('Saved','သိမ်းပြီးပါပြီ')}</p>}
+ {user&&tab==='inbox'&&<Inbox sql={sql} uid={user.id} base={base} page={page}/>}
+ {cfg.paused&&<p role="alert">{t('Maintenance in progress. Support is available.','ပြုပြင်နေပါသည်။ အကူအညီ ရယူနိုင်ပါသည်။')}</p>}
  {settings.notice&&<article>{settings.notice}</article>}
- {user&&<section className="balance row"><div><small>{user.email}</small><h2>{balance.toLocaleString()} {'MMK'}</h2></div><a href="/portal?tab=wallet">{t('Top up','ငွေဖြည့်ရန်')} ↗</a></section>}
+ {user&&<section className="balance row"><div><small>{user.email}</small><h2>{balance.toLocaleString()} {'MMK'}</h2></div><a href="/portal?tab=inbox" aria-label={'Notifications '+count}><Bell size={18}/>{count||''}</a><a href="/portal?tab=wallet">{t('Top up','ငွေဖြည့်ရန်')} ↗</a></section>}
  {tab==='home'&&!user&&<div className="intro"><h1>{t('SMS services','SMS ဝန်ဆောင်မှုများ')}</h1>{cfg.signup&&<a href="/portal?tab=signup">{t('Create account','အကောင့်ဖွင့်ရန်')} ↗</a>}</div>}
  <p className="note">{t('SMS orders are paused. Please wait before sending money.','SMS အော်ဒါများ ခေတ္တရပ်ထားပါသည်။ ငွေမလွှဲသေးပါနှင့်။')}</p>
- {tab==='home'&&<Explorer en={en} member={!!user} settings={publicSettings(settings)} ping={!!process.env.PING_API_KEY}/>}
+ {tab==='home'&&!cfg.paused&&<Explorer en={en} member={!!user} settings={publicSettings(settings)} ping={!!process.env.PING_API_KEY}/>}
  {['signin','signup'].includes(tab)&&<article className="access"><h2>{signup?t('Create account','အကောင့်ဖွင့်ရန်'):t('Welcome back','အကောင့်ဝင်ရန်')}</h2>
  {process.env.GOOGLE_CLIENT_ID&&process.env.GOOGLE_CLIENT_SECRET&&<a className="oauth" href="/api/auth/google">{t('Continue with Google','Google ဖြင့် ဝင်ရန်')}</a>}
  <form action={update}>{base}<label>{t('Email','အီးမေးလ်')}<input type="email" name="email" autoComplete="email" required/></label>
@@ -74,10 +80,10 @@ export default async function Portal({searchParams}){
  {cfg.signup&&<a href={'/portal?tab='+(signup?'signin':'signup')}>{signup?t('Sign in','ဝင်ရန်'):t('Create account','အကောင့်အသစ်ဖွင့်ရန်')} ↗</a>}</article>}
  {tab==='privacy'&&<article><h2>Privacy · ကိုယ်ရေးအချက်အလက်</h2><p>We store your account email, sign-in identifier, saved items, wallet activity and support messages in Neon. Session cookies keep you signed in for up to 24 hours. Uploaded transfer receipts are stored privately in Cloudflare R2 and accessible to their owner and administrators. Redact unrelated personal details. Request deletion through Support.</p><p>အကောင့်၊ ငွေစာရင်းနှင့် အကူအညီတောင်းစာများကို သိမ်းဆည်းပါသည်။ ကိုယ်ရေးအချက်အလက်များကို ဖုံးထားပါ။ ဖျက်လိုပါက အကူအညီမှ ဆက်သွယ်ပါ။</p></article>}
  {tab==='terms'&&<article><h2>Terms · အသုံးပြုမှုစည်းကမ်း</h2><p>No impersonation, account abuse or fraud. Transfers require manual verification. SMS orders are paused. Contact Support about incorrect payments.</p><p>ငွေလွှဲမှုကို ဝန်ထမ်းမှ စစ်ဆေးပေးပါမည်။ ငွေလွှဲမှားပါက အကူအညီမှ ဆက်သွယ်ပါ။</p></article>}
- {user&&tab!=='home'&&menus.some(x=>x[0]===tab)&&<>
+ {user&&tab!=='home'&&tab!=='inbox'&&menus.some(x=>x[0]===tab)&&<>
  <h2>{menus.find(x=>x[0]===tab)[1]}</h2>
  {tab==='wallet'&&<section><h3>{t('Top up · MMK','ငွေဖြည့်ရန်')}</h3>
- {cfg.deposits&&methods(cfg).some(m=>m.enabled)?methods(cfg).filter(m=>m.enabled).map(m=><article key={m.id}><details><summary style={{cursor:'pointer'}}><strong>{m.name}</strong> · {m.min.toLocaleString()} – {m.max.toLocaleString()} MMK</summary>
+ {!cfg.paused&&cfg.deposits&&methods(cfg).some(m=>m.enabled)?methods(cfg).filter(m=>m.enabled).map(m=><article key={m.id}><details><summary style={{cursor:'pointer'}}><strong>{m.name}</strong> · {m.min.toLocaleString()} – {m.max.toLocaleString()} MMK</summary>
  <p>{m.recipient} · {m.account}</p><p>{m.note}</p><p>{t('Submit an existing transfer for manual review.','လွှဲပြီးသားငွေကို စစ်ဆေးရန် တင်ပါ။')}</p>
  <form className="line" action={update}>{base}{hidden('key',randomUUID())}{hidden('version',m.version)}<input name="amount" type="number" min={m.min} max={m.max} placeholder="MMK" required/><input name="title" placeholder="Transaction ID" pattern={"[A-Za-z0-9_\\-]{5,40}"} required/>{btn('deposit',t('Request review','စစ်ဆေးရန် တင်ပါ'))}</form></details></article>):<p>{t('No active payment methods.','ငွေဖြည့်နည်း မရှိသေးပါ။')} <a href="/portal?tab=support">Support ↗</a></p>}</section>}
  {tab==='support'&&<article><form action={update}>{base}{hidden('key',randomUUID())}<textarea maxLength={500} name="title" placeholder={t('Describe your issue. Never share passwords or codes.','အခက်အခဲကို ရေးပါ။ စကားဝှက်နှင့် ကုဒ်များ မပို့ပါနှင့်။')} required/>{btn('ticket',t('Open ticket','အကူအညီ တောင်းရန်'))}</form></article>}
