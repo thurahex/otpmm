@@ -3,8 +3,9 @@ import {useEffect,useState} from 'react'
 import {Bookmark,Search,RotateCw,ChevronRight,Check} from 'lucide-react'
 import {preferences,offer} from '../../lib/directory.mjs'
 import {update} from './actions'
+import Submit from '../Submit'
 
-export default function Explorer({en,member,settings,ping}){
+export default function Explorer({en,member,settings,ping,live}){
  const t=(a,b)=>en?a:b,cfg=preferences(settings.options)
  const sources=[cfg.five&&'Standard',cfg.ping&&ping&&'Plus',cfg.manual&&cfg.rules.some(x=>x.enabled&&x.title.startsWith('Manual · '))&&'Manual'].filter(Boolean)
  const [source,choose]=useState(sources[0]),[areas,setAreas]=useState([]),[active,select]=useState(''),[items,setItems]=useState([])
@@ -64,5 +65,5 @@ export default function Explorer({en,member,settings,ping}){
  {visible.map(x=><form className="offer" key={x.id} action={update}>
  <input type="hidden" name="key" value={x.key}/><input type="hidden" name="title" value={x.title}/><input type="hidden" name="amount" value={x.price??''}/>
  <strong>{x.name}</strong><span>{x.stock?.toLocaleString()??'—'}</span><span className={x.price==null?'unpriced':''}>{x.price?.toLocaleString()??t('Unavailable','မရနိုင်ပါ')}</span>
- <div>{member?<><button name="op" value="saved" aria-label={'Save '+x.name}><Bookmark size={16}/></button>{cfg.orders&&x.price!=null&&<button name="op" value="order">{t('Test','စမ်းရန်')}</button>}</>:<a href="/portal?tab=signin">{t('Sign in','ဝင်ရန်')} ↗</a>}</div></form>)}</div></section></div></section>
+ <div>{member?<><Submit name="op" value="saved" aria-label={'Save '+x.name}><Bookmark size={16}/></Submit>{cfg.orders&&live&&source==='Standard'&&x.price!=null&&<Submit name="op" value="order" pending={t('Buying…','ဝယ်ယူနေသည်…')}>{t('Buy','ဝယ်ရန်')}</Submit>}</>:<a href="/portal?tab=signin">{t('Sign in','ဝင်ရန်')} ↗</a>}</div></form>)}</div></section></div></section>
 }

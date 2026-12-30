@@ -20,8 +20,8 @@ test('override uses current cost, private amounts stay private',()=>{
  const options={...settings.options,rules:[{title,enabled:true,mode:'fixed',markup:50,cost:90,profit:50}]}
  assert.equal(priceRow(row,{options}).price,613)
  assert.equal(priceRow({...row,raw:.2},{options}).price,950)
- const output=JSON.stringify(publicSettings({options}))
- assert.doesNotMatch(output,/5SIM|markup|profit|4500|cost/)
+ const output=JSON.stringify(publicSettings({options:{...options,supplier:{connected:true,balance:987654}}}))
+ assert.doesNotMatch(output,/5SIM|markup|profit|4500|cost|987654/)
  assert.equal(internalTitle(customerTitle(title)),title)
 })
 test('invalid exchange and fractional fixed markup rejected',()=>{

@@ -4,6 +4,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.85 "Segoe UI","M
 .row,.actions,b,a,nav,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.row{justify-content:space-between}.actions{gap:6px}b{font-size:23px;letter-spacing:-.6px;color:var(--accent)}
 a{color:var(--accent);text-decoration:none;font-weight:600;gap:6px}button,input{font:inherit;color:inherit;border-radius:11px;padding:9px 15px;border:1px solid var(--line);min-height:44px}
 button{background:#116c5b;color:white;font-weight:600;cursor:pointer;border:none;display:grid;place-items:center;transition:filter .2s}button:hover{filter:brightness(1.2)}header button{background:var(--bg);color:var(--ink)}
+button:disabled{opacity:.55;cursor:not-allowed;filter:none}
 input{background:var(--bg);width:100%;display:block;min-width:0}input[type=checkbox]{width:auto;display:inline;min-height:auto}
 form:not(.row,.line){display:grid;gap:16px}.line{margin:14px 0}.line>input{flex:1 1 175px}
 main{padding:22px 0 80px}p,small,label{color:var(--soft)}small,label{font-size:14px}.demo{display:block;color:var(--accent);margin-bottom:18px}

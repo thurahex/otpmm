@@ -1,13 +1,19 @@
 # otpmm
-Plan: local database and authentication → customer transactions → admin reviews → simulated provider → branding and tickets → tests and production build.
-See SPEC.md for full acceptance criteria.
 
-## Local milestone
-- Phase 1 partial. Next.js, strict TS, CSS, SQLite, Argon2id, sessions, Myanmar and English, themes. Pending Prisma/Neon, Auth.js, Google, email verification, recovery, MFA, design system and complete localization.
-- Phase 2 partial. Catalog, simulated purchases, history and wallet. No phone allocation or SMS delivery.
-- Phase 3 partial. Admin/customer split, account suspension, manual test deposits, atomic ledger, refunds, recent audit. Pending granular roles, payment evidence, reconciliation, pagination and exports.
-- Phase 4 partial. Editable fixed prices and simulated orders only. Provider adapters, policies, credentials, webhooks, retries and jobs outstanding.
-- Phase 5 partial. Brand and notice editing, ticket threads and counts. Full CMS, notifications, attachments and reporting outstanding.
-- Phase 6 partial. Production build passed. Node test passed for authorization, balance, duplicate operations, support and suspension. Local HTTP 200 for Myanmar sign-in and English dark customer/admin routes. Mobile visual checks, browser form tests, production hardening, deployment and external services remain unverified.
+Plan: Neon portal and authentication → customer wallet and manual deposits → admin review → live 5SIM purchasing → real-time SMS → admin operations → tests and production build.
 
-Hosted beta: Neon portal, Google and password sessions, saved items, test ledger, tickets, admin queue, S3-compatible receipts and public notices. See README for the remaining integration and verification work.
+## Current milestone
+
+- Hosted portal: Next.js App Router, Neon schema migrations, opaque hashed sessions, Google and password sign-in, Myanmar/English, themes. The local SQLite page remains a sandbox-only test tool.
+- Customer flow: live 5SIM catalog, atomic wallet reserve, real supplier purchase with a quoted price cap, phone and SMS display, cancel and finish actions.
+- Real-time updates: authenticated `/api/orders` polls active supplier orders and updates stored status/SMS; the portal refreshes when an order state changes.
+- Refund accounting: wallet credit is posted once only after a supplier-confirmed cancel/timeout without SMS or a definite purchase rejection. Ambiguous outcomes stay in `review` for admin reconciliation.
+- Admin: supplier connection/balance check, live purchase toggle, emergency pause, order/supplier inspection, SMS history, guarded held-funds release, manual deposit review, reports using actual supplier cost when available.
+- Tests: `npm test` passes the local unit suite, including fake 5SIM transport tests and lifecycle/refund tests. `npm run build` passes.
+
+## Still requires real deployment credentials
+
+- No `FIVESIM_API_KEY` is present in this workspace, so a funded live purchase, real SMS delivery, supplier cancel/finish and timeout refund have not been exercised against the real supplier API here.
+- Neon migrations and transactions, Google OAuth, R2 receipt storage and Vercel production deployment must be checked with the real project credentials.
+- Payment collection remains manual deposit review; there is no automatic payment gateway.
+- Scheduled background reconciliation/webhooks are not required for the page-open flow but would be the next hardening step for orders left while all customers are offline.

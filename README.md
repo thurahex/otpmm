@@ -1,25 +1,88 @@
-# otpmm hosted portal
+# otpmm live portal
 
-Deploy the repository root as Next.js on Vercel. The public homepage routes to /portal in production. Local developers can visit /portal with a separate Neon development branch. The SQLite sandbox remains available at / during local development only. Never import its test data into production.
+Next.js customer and admin portal for selling virtual numbers from 5SIM. Deploy the repository root on Vercel with a Neon database. The hosted workflow at `/portal` is the live application. The SQLite sandbox at `/` is local-only test data and never feeds production.
+
+## What works
+
+- Customer password and Google sign-in, saved services, wallet ledger, manual top-up requests with optional private receipt uploads, support tickets and notifications.
+- Live 5SIM purchasing. The server validates the customer's quote, reserves wallet funds atomically, buys a number through the official 5SIM API, and stores the assigned phone number and SMS messages with the order.
+- Real-time order updates while an order is being prepared or waiting for SMS. The orders page polls every 2.5 seconds, shows the code as soon as it arrives, and stops polling once no active order remains.
+- Cancel before an SMS arrives. The supplier is asked to cancel first; the customer's wallet is credited only after 5SIM confirms a cancel or timeout without SMS.
+- Finish an order after the SMS arrives. The supplier order is completed and the order moves to `completed`.
+- Admin supplier connection check, order/SMS inspection, live purchasing toggle, emergency pause, and a guarded release action for held funds when an ambiguous supplier call left no linked supplier order.
+- Revenue reports use the actual supplier purchase price when it differs from the quoted price. The customer's sale price is fixed at checkout.
+
+Manual top-up review, not automated payment collection, is still how wallet funds are added. Pending deposits remain in Admin > Deposits until a verified reference is approved.
 
 ## Configuration
 
-- DATABASE_URL is the Neon pooled connection URL. The first sign-in page request creates the isolated otpmm schema and tables if absent. The database role needs CREATE privileges for initial setup. No existing SQLite data is copied. DATABASE_URL_UNPOOLED is reserved for future migration tooling.
-- Set APP_URL to https://otpmm.com and configure the same host as the canonical domain. Register https://otpmm.com/api/auth/callback/google in Google OAuth with GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.
-- Set ADMIN_EMAIL to a single trusted Google email. Only a verified Google identity can match. Password accounts are separate, unverified, and never administrators. Sessions are opaque, expire in 24 hours and are stored hashed. Password recovery is not enabled.
-- For synthetic receipts, set R2_ACCOUNT_ID, R2_BUCKET_NAME, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY. Use a private R2 Standard bucket with bucket-scoped object read/write. R2_API_TOKEN is an alternative REST credential. Uploads are limited to 800 KB per file, 12 MP input and 10,000 receipt slots in the hosted database. Check for abandoned pending uploads and account-wide quotas separately.
-- PING_API_KEY enables the PingOTP catalog with catalog:read access. 5SIM catalog access is public. Provider selection is read-only.
+Set these in Vercel Project Settings or `.env.local` for local development:
 
-## Operating the beta
+- `DATABASE_URL` — Neon pooled connection URL. The first portal request creates the isolated `otpmm` schema and runs additive order-column migrations. The database role needs CREATE privileges for initial setup. Existing legacy test finance records are archived once into `otpmm.test_archive_v1`; no SQLite test data is copied.
+- `APP_URL` — public HTTPS origin, for example `https://otpmm.com`. Register `https://otpmm.com/api/auth/callback/google` in Google OAuth.
+- `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` — Google sign-in.
+- `ADMIN_EMAIL` — one trusted Google email. Only a verified Google identity with this exact email is an administrator. Password accounts cannot become administrators.
+- `FIVESIM_API_KEY` — the API token from the 5SIM account settings. **Required for live purchases.** It is read only on the server and is never sent to the browser. Use an account with sufficient supplier balance.
+- `PING_API_KEY` — optional PingOTP catalog read key. PingOTP is catalog-only; live checkout currently supports 5SIM.
+- `R2_ACCOUNT_ID`, `R2_BUCKET_NAME`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (or `R2_API_TOKEN`) — private Cloudflare R2 bucket for synthetic transfer receipts.
+- `CRON_SECRET`, `AUTH_URL`, `AUTH_SECRET`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `RESEND_API_KEY`, `ENCRYPTION_KEY` — reserved/optional in the current build; no scheduled job or email sender is required for checkout.
 
-Use one sign-in method consistently. Submit a unique synthetic reference in Wallet and review it in Admin. Approved credits allow test orders. Refunds post a compensating credit. Prices are configurable test units only. No deposits, purchases, provider numbers or SMS messages are real. No environment flag can enable live transfers. Support replies appear in the portal. Never submit real receipts or credentials.
+## First live setup
 
-Run npm test and npm run build. Authentication tests use a mock database. Exercise real Neon transactions, Google OAuth and bucket permissions separately before any production use. Resend, Redis, scheduled jobs, live suppliers, and payment collection are pending. The privacy and terms pages are draft notices for the test portal.
+1. Fund the 5SIM account and put its API token in `FIVESIM_API_KEY`, then redeploy. Sign in at `/portal` with the Google account matching `ADMIN_EMAIL`.
+2. Open `/admin?section=rates`. Confirm the guest price feed currency (`USD` or `RUB`), the MMK exchange rate, and the profit rule. All 5SIM sell prices come from this live feed plus the configured markup. A purchase sends the quoted supplier price as `maxPrice`, so a more expensive operator is not bought silently.
+3. Open `/admin?section=settings`. Enable **5SIM listings** and **Live number purchases**, leave the portal unpaused, and click **Check 5SIM connection**. Fix the key or account balance if the check fails.
+4. Configure at least one manual top-up method in `/admin?section=payments`. Add wallet funds through a verified deposit, or use Customers > Record transaction for an adjustment.
+5. Test a small order from `/portal`. Keep the Orders page open: the number appears first, then the SMS code appears automatically.
 
-## Dashboard
-Visit /admin after signing in with the configured Google administrator. Pricing lets you add manual rows or override a provider pair. Enter original cost and either a fixed profit or a percentage of cost. Selling prices round to whole test credits. Provider cost is entered manually. The displayed profit is planned gross profit per order, not realized income. Settings controls registration, country, default price, visibility, and test operations. Customer adjustments require a reason. No real payments are collected.
+Default settings for a fresh database have live purchases enabled. An older saved `options.orders=false` setting stays disabled until an administrator ticks **Live number purchases**. The emergency pause and the per-provider toggle always win.
 
-## Bulk pricing and reporting
-In Admin > All prices, verify the units of the guest price feed against your supplier account before selecting USD or RUB. Supply MMK per unit and a fixed MMK profit or a percentage of rounded cost. The server takes the lowest in-stock quote, rounds converted cost up to whole MMK, then adds profit. Individual 5SIM markups replace the global markup. A 90-second in-memory cache is used per server instance. When quotes or exchange configuration are missing, those listings cannot be ordered. SMS ordering is paused. Wallet amounts are MMK.
+## Order lifecycle
 
-Reports use order creation time and current refund status. Gross profit excludes records without cost snapshots and does not deduct fees. Manual deposits require a verified transaction reference. Admin > Settings controls public transfer instructions. No payment gateway is connected. First database initialization archives legacy activity for deposits and orders and all prior ledger entries in otpmm.test_archive_v1. This is a one-time transaction.
+| State | Meaning |
+| --- | --- |
+| `buying` | Wallet funds are reserved and the 5SIM purchase is in flight. The customer cannot be charged twice. |
+| `waiting` | 5SIM assigned a number. The portal polls its status for SMS. The customer may cancel before SMS. |
+| `received` | At least one SMS is stored. The customer sees the code and can finish the order. |
+| `completed` | The customer/supplier finished the order. The sale counts in reports. |
+| `refunded` | The supplier confirmed cancel/timeout without SMS (or a definite purchase rejection), and the wallet was credited once. |
+| `banned` | 5SIM reported the number as already used. Under 5SIM rules this is not refundable. Support can handle a dispute separately. |
+| `review` | The supplier response was ambiguous. Funds stay held until an administrator checks 5SIM. This avoids refunding a purchase that actually succeeded. |
+
+Automatic refunds happen only when 5SIM confirms `CANCELED` or `TIMEOUT` with no SMS, or when 5SIM definitely rejects a purchase before assigning a number. A delivered SMS is never auto-refunded. A `BANNED` order is not auto-refunded.
+
+For a held `buying`/`review` order with no linked supplier order ID, an administrator can open the order in `/admin?section=order`, verify in the 5SIM dashboard that no number or order exists for the wallet charge, and use **Release held funds**. `buying` orders do not become releaseable until they are at least two minutes old, so an in-flight purchase cannot be released by mistake. The action requires the verification checkbox and writes an audit entry. Do not release funds while a 5SIM order is linked.
+
+## 5SIM API used
+
+The server adapter is in [fivesim.mjs](<lib/fivesim.mjs>). It follows the official documentation:
+
+- `GET /v1/user/profile` — admin connection and balance check.
+- `GET /v1/user/buy/activation/{country}/any/{product}?maxPrice={quotedPrice}` — purchase the lowest-cost available operator under the quote cap.
+- `GET /v1/user/check/{id}` — poll status and SMS.
+- `GET /v1/user/cancel/{id}` — cancel before SMS.
+- `GET /v1/user/finish/{id}` — complete after SMS.
+
+Headers are `Authorization: Bearer <FIVESIM_API_KEY>` and `Accept: application/json`. Supplier responses are classified as definite rejection or ambiguous outcome; ambiguous purchase calls go to `review` instead of auto-refunding. SMS text is capped before storage. The guest price feed is public and cached in memory for 90 seconds per server instance.
+
+See the official docs at <https://5sim.net/docs>.
+
+## Verification and tests
+
+```bash
+npm test
+npm run build
+```
+
+`npm test` runs the unit tests in-process, including fake-transport tests for supplier URL construction, error classification, status-to-refund rules, quote conversion and privacy. They never call the authenticated supplier API and never spend money. A funded real 5SIM purchase must be checked separately after setting `FIVESIM_API_KEY` and configuring a live test deployment.
+
+The existing test coverage does not replace a real Neon transaction test. Before opening to customers, verify on a preview deployment: one approved deposit, one successful purchase, one customer cancel, one SMS arrival, one timeout/refund, and the admin release path. Google OAuth and R2 permissions also need separate real-account checks.
+
+## Security notes
+
+- Never put `FIVESIM_API_KEY` or `DATABASE_URL` in `NEXT_PUBLIC_*` variables or client code.
+- Live orders require the exact current server quote; stale form prices are rejected before any wallet debit.
+- Each order request uses a UUID-backed unique request key and an atomic wallet debit, preventing duplicate purchases and duplicate refunds on retries.
+- Sessions are opaque, hashed in the database, and expire after 24 hours. Password accounts are unverified and never administrators.
+- Customer and admin order access is scoped by user id. The public order-update endpoint returns only a revision, not phone numbers or SMS content.
+- The local SQLite sandbox and its simulated ledger are not connected to a supplier order adapter.

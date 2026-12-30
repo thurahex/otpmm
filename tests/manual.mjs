@@ -2,8 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {preferences,settingChange} from '../lib/directory.mjs'
 
-test('old order settings cannot spend MMK',()=>{
- assert.equal(preferences({orders:true}).orders,false)
+test('admins can disable live number purchases',()=>{
+ assert.equal(preferences({}).orders,true)
+ assert.equal(preferences({orders:false}).orders,false)
 })
 import {manage,methods,resolveTransfer} from '../lib/payments.mjs'
 test('payment limits, stale instructions, disabling and removal',()=>{
