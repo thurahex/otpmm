@@ -1,0 +1,84 @@
+/* Shared typography */
+html{--ui-font:system-ui,"Segoe UI","Noto Sans Myanmar","Myanmar Text","Padauk",sans-serif;--reading:1.55;--title-leading:1.32}
+html:lang(my){--reading:1.85;--title-leading:1.65}
+html body,body .desk,body .portal{font-family:var(--ui-font);font-size:14px;line-height:var(--reading);font-variant-numeric:tabular-nums}
+body :is(.desk,.portal) :is(button,select,input,textarea){font-family:inherit}
+body :is(.desk,.portal) :is(h1,h2,h3,h4){line-height:var(--title-leading);text-wrap:balance;font-weight:650;letter-spacing:-.015em}
+body .portal main>h2,body .portal .intro h1,body .desk main>.top h1{font-size:clamp(19px,1.25vw + 10px,24px)}
+body .portal main>h2{margin:16px 0 10px}
+body .portal main>h3,body .portal main>section>h2,body .desk .settingCols h3{font-size:16px;margin:14px 0 9px}
+body :is(.desk,.portal) small{font-size:12px;line-height:1.5}
+body :is(.desk,.portal) :is(button,a,input,textarea,select,summary):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+html:lang(my) body :is(.desk,.portal) :is(h1,h2,h3,h4,button,summary,small,a,label,.noticeText p,.noticeText strong){letter-spacing:normal;line-height:1.75}
+html:lang(my) body :is(.desk,.portal) :is(button,small,label){text-transform:none}
+
+/* One surface per transfer or support thread */
+body .portal main>article:not(.access),body .portal main>section>article:not(.activeCard){
+ padding:12px 15px;margin:7px 0;border-radius:12px;border:1px solid var(--line);box-shadow:none;min-width:0
+}
+.portal main>article :is(h3,p),.portal main>section>article>details p{margin:5px 0}
+.portal main>article h3{font-size:15px}
+.portal main>article>.row{gap:5px 12px}
+.portal main>article>form,.portal main>article>.actions{margin-top:8px}
+.portal main>article>form:first-child{margin-top:0}
+.portal main>article.row{font-size:13px;gap:6px 10px;padding-block:10px}
+.portal main>article.row strong{color:var(--accent)}
+body .portal main>section>article:has(>details:only-child){padding:0}
+.portal main>section>article>details:only-child{background:none;border:0;box-shadow:none;border-radius:inherit;margin:0;padding:0 14px}
+.portal main>section>article>details:only-child summary{padding:12px 0;min-height:46px;font-size:13px;color:var(--soft)}
+.portal main>section>article>details:only-child summary strong{color:var(--ink);font-size:14px}
+.portal main>section>article>details[open]:only-child{padding-bottom:14px}
+.portal main>section>article>details[open] summary{border-bottom:1px solid var(--line);margin-bottom:10px}
+.portal main>section>article>details form{margin-top:10px;gap:8px}
+.portal main>article:has(>p):not(:has(form,.row)) p{line-height:1.8;max-width:78ch}
+
+/* Orders */
+.portal .ordersHub .activeOrders{gap:10px}
+.portal .ordersHub .activeCard{padding:13px 15px;box-shadow:none;border-radius:12px;margin:0;min-width:0}
+.portal .ordersHub .activeTop{gap:6px 12px;margin:9px 0}
+.portal .ordersHub .activeNumberGrid{gap:8px;margin-bottom:8px}
+.portal .ordersHub .ordersToolbar{margin-block:10px;gap:8px}
+.portal .ordersHub .ordersTabs{margin-bottom:10px}
+.portal .ordersHub :is(.historyEmpty,.ordersEmpty){padding:22px 14px;gap:5px;border-radius:12px}
+.portal .ordersHub .ordersEmpty>span{width:36px;height:36px}
+.portal .ordersHub .ordersEmpty>span svg{width:19px}
+.portal .ordersHub .ordersEmpty strong{font-size:14px}
+.portal .ordersHub .historyRow{padding-block:9px;font-size:13px}
+.portal .ordersHub .smsHelp summary{min-height:36px}
+.portal .ordersHub .activeService strong{font-size:15px}
+.portal .ordersHub .orderBadge{font-size:12px;padding:3px 8px}
+@media(min-width:1080px){
+ .portal .ordersHub .activeOrders{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ .portal .ordersHub .activeCard:only-child{grid-column:1/-1}
+}
+
+/* Notifications */
+body .noticeHub .noticeCard{grid-template-columns:32px minmax(0,1fr) auto;gap:11px;padding:11px 14px;border-radius:11px;margin:0 0 6px;box-shadow:none;align-items:center}
+body .noticeHub .noticeCard.fresh{border-color:var(--line);box-shadow:inset 3px 0 var(--accent)}
+body .noticeHub .noticeSymbol{width:32px;height:32px;border-radius:10px}
+.noticeHub .noticeSymbol svg{width:17px;height:17px}
+body .noticeHub .noticeText strong{font-size:14px;font-weight:600}
+body .noticeHub .noticeText p{margin:1px 0 0;font-size:13px;line-height:var(--reading)}
+body .noticeHub .noticeCard time{font-size:12px;padding:0}
+body .noticeHub .noticeEmpty{padding:22px 12px;border-radius:12px}
+body .noticeHub details{padding:10px 14px;border-radius:11px;box-shadow:none}
+.noticeHub .noticeBar h2{font-size:17px}
+body .desk .paySection,body .desk .payMode{padding:13px 15px}
+body .desk .payLine{padding:10px 15px}
+body .desk .payLabels{padding-block:7px}
+body .desk .metrics article{padding:12px 14px;border-radius:12px;box-shadow:none}
+@container(max-width:560px){
+ body .noticeHub .noticeCard{grid-template-columns:30px minmax(0,1fr);padding:10px 12px;gap:2px 10px}
+ body .noticeHub .noticeSymbol{grid-row:1/3;align-self:start;width:30px;height:30px}
+ body .noticeHub .noticeCard time{grid-column:2;font-size:11.5px}
+}
+@media(max-width:720px){
+ body .portal main>article:not(.access),body .portal .ordersHub .activeCard{padding:11px 12px}
+ body .portal main>article.row{padding:9px 12px}
+ body .portal main>article>.line{gap:8px}
+ body :is(.portal,.desk) :is(input:not([type=checkbox],[type=radio]),select,textarea){font-size:16px}
+ body .portal main :is(button,summary),body .noticeHub .noticeBar a{min-height:42px}
+ body .portal .ordersHub .smsHelp summary{min-height:42px}
+ body .desk .payLine{padding:11px 12px}
+}
+
