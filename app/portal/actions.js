@@ -1,4 +1,6 @@
 'use server'
+import {after} from 'next/server'
+import {notifyDeposit} from '../../lib/deposit-mail.mjs'
 import {revalidatePath} from 'next/cache'
 import {blocked} from '../../lib/inbox.mjs'
 import {manage,resolveTransfer} from '../../lib/payments.mjs'
@@ -196,6 +198,7 @@ export async function update(form){
     const created=await sql`INSERT INTO otpmm.activity(uid,kind,title,amount,state,request,quote)
      SELECT ${uid},${op},${title},${op==='deposit'?amount:0},${op==='ticket'?'open':op==='deposit'?'pending':'saved'},${ref},${JSON.stringify(transfer)}::jsonb FROM otpmm.settings WHERE id=1 AND options=${JSON.stringify(settings.options)}::jsonb RETURNING id`
     if(!created.length)throw Error()
+    if(op==='deposit')after(()=>notifyDeposit({id:created[0].id,amount,uid}))
     next='/portal?tab='+({ticket:'support',deposit:'wallet',saved:'saved'}[op])+'&ok=1'
    }else if(op==='remove'){
     await sql`DELETE FROM otpmm.activity WHERE id=${id} AND uid=${uid} AND kind='saved'`
