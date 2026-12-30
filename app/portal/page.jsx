@@ -1,3 +1,4 @@
+import TopUp from './TopUp'
 import './responsive.css'
 import Inbox from '../Inbox'
 import OrderUpdates from '../OrderUpdates'
@@ -128,15 +129,13 @@ export default async function Portal({searchParams}){
  {tab==='terms'&&<article><h2>Terms · အသုံးပြုမှုစည်းကမ်း</h2><p>No impersonation, account abuse or fraud. Transfers require manual verification. Live number purchases are final once an SMS is delivered. A canceled or timed-out order without an SMS is refunded to your wallet automatically. A number reported as already used is not refundable under supplier rules. Contact Support about incorrect payments.</p><p>အခြားသူအဖြစ် ဟန်ဆောင်ခြင်း၊ အကောင့်အလွဲသုံးခြင်းနှင့် လိမ်လည်ခြင်းမပြုရ။ ငွေလွှဲမှုကို ဝန်ထမ်းမှ စစ်ဆေးပါမည်။ SMS ရောက်ပြီးနောက် နံပါတ်ဝယ်ယူမှုကို ပြန်အမ်းမည်မဟုတ်ပါ။ SMS မရောက်ဘဲ ပယ်ဖျက်/သက်တမ်းကုန်ပါက ပိုက်ဆံအိတ်သို့ အလိုအလျောက် ပြန်အမ်းပါမည်။ အသုံးပြုပြီးနံပါတ်အဖြစ် သတ်မှတ်ခံရပါက ပံ့ပိုးသူစည်းမျဉ်းအရ ပြန်အမ်းမည်မဟုတ်ပါ။</p></article>}
  {user&&tab!=='home'&&tab!=='inbox'&&menus.some(x=>x[0]===tab)&&<>
  {tab!=='orders'&&tab!=='wallet'&&<h2>{menus.find(x=>x[0]===tab)[1]}</h2>}
- {tab==='wallet'&&<section><h2>{t('Top up · MMK','ငွေဖြည့်ရန်')}</h2>
- {!cfg.paused&&cfg.deposits&&methods(cfg).some(m=>m.enabled)?methods(cfg).filter(m=>m.enabled).map(m=><article key={m.id}><details><summary style={{cursor:'pointer'}}><strong>{m.name}</strong> · {m.min.toLocaleString()} – {m.max.toLocaleString()} MMK</summary>
- <p>{m.recipient} · {m.account}</p><p>{m.note}</p><p>{t('Submit an existing transfer for manual review.','လွှဲပြီးသားငွေကို စစ်ဆေးရန် တင်ပါ။')}</p>
- <form className="line" action={update}>{base}{hidden('key',randomUUID())}{hidden('version',m.version)}<input name="amount" type="number" min={m.min} max={m.max} placeholder="MMK" required/><input name="title" placeholder="Transaction ID" pattern={"[A-Za-z0-9_\\-]{5,40}"} required/>{btn('deposit',t('Request review','စစ်ဆေးရန် တင်ပါ'))}</form></details></article>):<p>{t('No active payment methods.','ငွေဖြည့်နည်း မရှိသေးပါ။')} <a href="/portal?tab=support">Support ↗</a></p>}</section>}
+ {tab==='wallet'&&<TopUp en={en} balance={balance} requestKey={randomUUID()} paused={cfg.paused} options={cfg.deposits&&!cfg.paused?methods(cfg).filter(m=>m.enabled):[]}/>} 
  {tab==='support'&&<article><form action={update}>{base}{hidden('key',randomUUID())}<textarea maxLength={500} name="title" placeholder={t('Describe your issue. Never share passwords or codes.','အခက်အခဲကို ရေးပါ။ စကားဝှက်နှင့် ကုဒ်များ မပို့ပါနှင့်။')} required/>{btn('ticket',t('Open ticket','အကူအညီ တောင်းရန်'))}</form></article>}
 
  {tab==='orders'&&<Orders en={en} orders={orderViews}/>}
  {tab!=='orders'&&<>
- {!rows.length&&<article>{t('No activity yet','မှတ်တမ်း မရှိသေးပါ')}<a href="/portal">{t('Explore services','ဝန်ဆောင်မှုများ ရှာရန်')} ↗</a></article>}
+ {tab==='wallet'&&rows.length>0&&<h3>{t('Top-up requests','ငွေဖြည့်မှတ်တမ်း')}</h3>}
+ {tab!=='wallet'&&!rows.length&&<article>{t('No activity yet','မှတ်တမ်း မရှိသေးပါ')}<a href="/portal">{t('Explore services','ဝန်ဆောင်မှုများ ရှာရန်')} ↗</a></article>}
  {rows.slice(0,20).map(r=><article key={r.id}>
  <div className="row"><small>#{r.id} · {stamp(r.created)} MMT {admin&&' · '+r.email+' · '+r.kind}</small><em>{stateText(r.state)}</em></div>
  <h3>{['order','saved'].includes(r.kind)?customerTitle(r.title):r.title}</h3>{r.amount>0&&<strong>{r.amount.toLocaleString()} {'MMK'}</strong>}
@@ -166,7 +165,7 @@ export default async function Portal({searchParams}){
  </article>)}
  <div className="row">{page>1&&<a href={'/portal?tab='+tab+'&p='+(page-1)}>← {t('Previous','ရှေ့သို့')}</a>}{rows.length>20&&<a href={'/portal?tab='+tab+'&p='+(page+1)}>{t('Next','နောက်သို့')} →</a>}</div>
  </>}
- {tab==='wallet'&&<><h3>{t('Recent transactions','ငွေစာရင်းမှတ်တမ်း')}</h3>{ledger.map(l=><article key={l.id} className="row">#{l.record} · {l.reason} · {stamp(l.created)}<strong>{l.amount.toLocaleString()}</strong></article>)}</>}
+ {tab==='wallet'&&ledger.length>0&&<><h3>{t('Recent transactions','ငွေစာရင်းမှတ်တမ်း')}</h3>{ledger.map(l=><article key={l.id} className="row">#{l.record} · {l.reason} · {stamp(l.created)}<strong>{l.amount.toLocaleString()}</strong></article>)}</>}
  </>}
  {user&&<nav className="phoneDock" aria-label={t('Quick links','အမြန်သွားရန်')}>{['orders','saved','home','wallet','support'].map(key=>{const [,label,Icon]=menus.find(m=>m[0]===key);return <a key={key} href={'/portal?tab='+key} aria-current={tab===key?'page':undefined}><Icon size={21}/><span>{key==='wallet'?t('Top up','ငွေဖြည့်ရန်'):label}</span></a>})}</nav>}
  <footer className="row"><small>© {cfg.brand}</small><div className="actions"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div></footer>

@@ -1,0 +1,32 @@
+.portal main.wrap:has(.fund){max-width:940px}
+.portal .fund{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin:12px 0 22px;font-variant-numeric:tabular-nums}
+.fund .fundHead,.fundHead span,.fundAccount>div,.fund button{display:flex;align-items:center;gap:8px}
+.fund .fundHead{justify-content:space-between;padding:15px 22px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.portal .fundHead h2{font-size:18px;margin:0}
+.fundHead span{font-size:14px;font-weight:650;color:var(--accent)}
+.fundGrid{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+.portal .fundGrid :is(.fundInfo,form){display:grid;gap:15px;min-width:0;padding:22px;margin:0}
+.fundGrid form{border-left:1px solid var(--line)}
+.portal .fundGrid label{display:grid;gap:6px;min-width:0;font-size:13px;font-weight:600}
+.portal .fundGrid :is(input:not([type=hidden]),select){width:100%;min-width:0;height:44px;margin:0;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:0 12px;font-size:16px;font-weight:450}
+.portal .fundGrid :is(input,select):focus{outline:2px solid var(--accent);outline-offset:1px}
+.portal .fundGrid small,.fundInfo p{font-weight:400;font-size:12.5px;color:var(--soft);margin:0;line-height:1.65}
+.fundAccount{padding:14px 16px;background:linear-gradient(115deg,var(--tint),var(--bg));border-radius:12px;display:grid;gap:2px}
+.fundAccount strong{font-weight:600}
+.fundAccount>div{justify-content:space-between;font-size:clamp(17px,2vw,21px);font-weight:650;line-height:1.4}
+.fundAccount>div span{user-select:all;overflow-wrap:anywhere}
+.portal .fund button{justify-content:center;height:44px;border:0;border-radius:10px;font-size:14px;font-weight:600;margin:0;background:#106b59;color:white}
+.portal .fundAccount button{width:42px;flex:none;background:var(--card);color:var(--accent);padding:0}
+.portal .fund button:disabled{opacity:.65;cursor:wait}
+.fundOff{padding:20px;display:flex;flex-wrap:wrap;gap:12px}
+@media(max-width:720px){
+ .portal .fund{margin:4px 0 16px;border-radius:13px}
+ .fundGrid{grid-template-columns:minmax(0,1fr)}
+ .fundGrid form{border-left:0}
+ .portal .fundGrid :is(.fundInfo,form){gap:11px;padding:13px 15px}
+ .portal .fundGrid form{padding-top:0}
+ .fund .fundHead{padding:12px 15px}
+ .fundAccount{padding:10px 12px}
+ .portal .fundHead h2{font-size:16px}
+ .portal .fundGrid label{gap:4px}
+}
