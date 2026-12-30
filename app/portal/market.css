@@ -54,7 +54,7 @@ a.cartButton{text-decoration:none}
 .marketHead>div:first-child{min-width:0;flex:1 1 300px}
 .marketHead>div:first-child>small{display:block;color:var(--accent);font-size:10.5px;letter-spacing:1.4px;font-weight:700}
 .marketHead h3{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:4px 0;font-size:clamp(20px,2.5vw,27px);line-height:1.35;letter-spacing:-.5px}
-.marketHead h3 i{font-style:normal;font-weight:400;color:var(--soft)}
+.marketHead h3 .dot{font-style:normal;font-weight:400;color:var(--soft)}
 .marketHead p{margin:0;max-width:70ch;font-size:12.5px;line-height:1.55}
 .marketStats{display:flex;gap:7px;flex-wrap:wrap;align-items:stretch}
 .marketStats>span{display:grid;gap:1px;min-width:92px;padding:8px 11px;border:1px solid var(--line);border-radius:11px;background:var(--card)}
@@ -72,16 +72,16 @@ a.cartButton{text-decoration:none}
 .market form.operatorRow.selected{background:var(--bg);box-shadow:inset 3px 0 0 var(--accent)}
 .operatorPick{display:flex;align-items:center;gap:9px;min-width:0;min-height:36px;padding:0;border:0;background:transparent;color:var(--ink);text-align:left}
 .radioDot{display:grid;place-items:center;width:17px;height:17px;flex:none;border:2px solid var(--line);border-radius:50%;background:var(--card)}
-.radioDot i{width:7px;height:7px;border-radius:50%;background:var(--accent);opacity:0}
+.radioDot>span{display:block;width:7px;height:7px;border-radius:50%;background:var(--accent);opacity:0}
 .operatorPick[aria-pressed=true] .radioDot{border-color:var(--accent)}
-.operatorPick[aria-pressed=true] .radioDot i{opacity:1}
+.operatorPick[aria-pressed=true] .radioDot>span{opacity:1}
 .operatorIdentity{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
 .operatorIdentity strong{font-size:13px;white-space:nowrap}
 .operatorIdentity svg{color:#e3a008;fill:#facc15}
 .rateCell{display:flex;align-items:center;gap:8px;min-width:0}
 .rateCell small{font-size:12px}
 .rateBar{height:7px;flex:1;min-width:36px;max-width:88px;overflow:hidden;border-radius:999px;background:var(--line)}
-.rateBar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#10b981,#84cc16)}
+.rateBar .rateFill{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#10b981,#84cc16)}
 .rateCell strong{font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .stockCell{color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
 .priceCell{font-size:13.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
