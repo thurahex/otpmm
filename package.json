@@ -1,0 +1,22 @@
+{
+  "name": "otpmm",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "start": "next start",
+    "test": "node --test tests/*.mjs"
+  },
+  "dependencies": {
+    "next": "16.4.5",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "lucide-react": "1.32.0"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@types/react": "19.2.18",
+    "@types/node": "22.19.9",
+    "@types/react-dom": "19.2.4"
+  }
+}
