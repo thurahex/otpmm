@@ -39,13 +39,14 @@ export default function Explorer({en,member,settings,ping,live}){
  const [sortBy,setSort]=useState('recommended'),[tick,refresh]=useState(0)
  const [loading,setLoading]=useState({services:false,countries:false,operators:false})
  const [errors,setErrors]=useState({})
+ const [picker,setPicker]=useState('')
  const serviceListRef=useRef(null),countryListRef=useRef(null)
  const isStandard=source==='Standard'
 
  const mark=(key,value)=>setErrors(current=>({...current,[key]:value}))
  const loadingKey=(key,value)=>setLoading(current=>({...current,[key]:value}))
- const pickService=id=>{setService(id);findCountry('')}
- const pickCountry=id=>{setCountry(id)}
+ const pickService=id=>{setService(id);findCountry('');findService('');setPicker('')}
+ const pickCountry=id=>{setCountry(id);findCountry('');setPicker('')}
 
  useEffect(()=>{
   if(!source)return
@@ -194,14 +195,23 @@ export default function Explorer({en,member,settings,ping,live}){
  </div>
  {failed&&<p role="alert" className="marketAlert">{t('Some live listings could not be loaded. Try refreshing.','စာရင်းအချို့ကို ရယူ၍ မရပါ။ ပြန်လန်းကြည့်ပါ။')}</p>}
  <div className="marketGrid">
- <aside className="marketRail">
-  <div className="railStep">
+ <aside className="marketRail" data-picker={picker} onKeyDown={e=>{if(e.key==='Escape')setPicker('')}}>
+  <div className="quickPick">
+   {['service','country'].map(k=>{
+    const first=k==='service',label=first?t('Service','ဝန်ဆောင်မှု'):t('Country','နိုင်ငံ')
+    const name=(first?serviceName:countryName)||label
+    return <button key={k} type="button" aria-expanded={picker===k} aria-label={label+' · '+name} onClick={()=>{findService('');findCountry('');setPicker(picker===k?'':k)}}>
+     {first?<Mark name={serviceItem?.name||name}/>:<Mark name={name} iso={countryItem?.iso}/>}<span>{name}</span><ChevronRight size={15}/>
+    </button>
+   })}
+  </div>
+  <div className="railStep serviceStep">
    <div className="stepHead"><span>1</span><h4>{t('Service','ဝန်ဆောင်မှု')}</h4><small>{serviceList.length}</small></div>
    <label className="railSearch"><Search size={15}/><input type="search" value={serviceQuery} onChange={event=>findService(event.target.value)} placeholder={t('Find a service','ဝန်ဆောင်မှု ရှာရန်')}/></label>
    <select className="railSelect" aria-label={t('Service','ဝန်ဆောင်မှု')} value={service} onChange={event=>pickService(event.target.value)}>{visibleServices.map(item=><option key={item.id} value={item.id}>{serviceLabel(item.name)}</option>)}</select>
    <div className="railList serviceList" ref={serviceListRef}>{loading.services&&!serviceList.length&&<p>{t('Loading…','ရယူနေသည်…')}</p>}{!loading.services&&!visibleServices.length&&<p>{t('No services found','ဝန်ဆောင်မှု မတွေ့ပါ')}</p>}{visibleServices.map(item=><button type="button" key={item.id} className={service===item.id?'active':''} aria-pressed={service===item.id} onClick={()=>pickService(item.id)}><span className="svcGlyph" style={{'--svc-h':hue(item.name)}}><Mark name={item.name} fallback={glyph(item.name)}/></span><span className="svcName">{serviceLabel(item.name)}</span>{isStandard&&item.countries>0&&<small>{item.countries}</small>}{service===item.id&&<Check size={15}/>}</button>)}</div>
   </div>
-  <div className="railStep">
+  <div className="railStep countryStep">
    <div className="stepHead"><span>2</span><h4>{t('Country','နိုင်ငံ')}</h4><small>{countryList.length}</small></div>
    <label className="railSearch"><Search size={15}/><input type="search" value={countryQuery} onChange={event=>findCountry(event.target.value)} placeholder={t('Find a country','နိုင်ငံ ရှာရန်')}/></label>
    <select className="railSelect" aria-label={t('Country','နိုင်ငံ')} value={country} onChange={event=>pickCountry(event.target.value)}>{visibleCountries.map(item=><option key={item.id} value={item.id}>{flag(item.iso)} {item.name}</option>)}</select>

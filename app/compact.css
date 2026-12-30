@@ -82,3 +82,37 @@ body .desk .metrics article{padding:12px 14px;border-radius:12px;box-shadow:none
  body .desk .payLine{padding:11px 12px}
 }
 
+
+.portal .quickPick{display:none}
+@media(max-width:760px){
+ body .portal main .marketGrid .marketRail{display:block}
+ .portal .marketRail .quickPick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .portal .quickPick button{display:flex;align-items:center;gap:7px;width:100%;min-width:0;height:46px;padding:0 10px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;font-size:13px;font-weight:600}
+ .portal .quickPick button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+ .portal .quickPick button>:not(span){flex:none}
+ .portal .quickPick button svg{margin-left:auto;transform:rotate(90deg);color:var(--soft)}
+ .portal .quickPick button[aria-expanded=true]{border-color:var(--accent);background:var(--tint)}
+ .portal .quickPick button[aria-expanded=true] svg{transform:rotate(-90deg)}
+ .portal .marketRail .railStep,.portal .marketRail .railStep :is(.railSelect,.stepHead),.portal .marketHead>div:first-child{display:none}
+ .portal .marketRail[data-picker=service] .serviceStep,.portal .marketRail[data-picker=country] .countryStep{display:block;margin-top:7px;padding:8px}
+ .portal .marketRail .railStep:not(.operatorStep) .railSearch{display:flex;margin-bottom:5px}
+ .portal .marketRail .railStep:not(.operatorStep) .railList{display:grid;max-height:min(33dvh,240px);overflow:auto;overscroll-behavior:contain}
+ .portal .marketRail .railList button{min-height:42px}
+ .portal .market .marketGrid{gap:10px}
+}
+body .noticeHub .noticeCard{border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0;padding:12px 15px;gap:12px;align-items:start}
+body .noticeHub .noticeCard.fresh{box-shadow:none;background:color-mix(in srgb,var(--tint) 28%,var(--card))}
+body .noticeHub .noticeBar+.noticeCard{border-radius:14px 14px 0 0}
+body .noticeHub .noticeCard:has(+.row){border-radius:0 0 14px 14px;border:0}
+body .noticeHub .noticeSymbol{border-radius:50%;width:32px;height:32px}
+body .noticeHub .noticeText{min-width:0}
+body .noticeHub .noticeText strong{font-weight:550;font-size:14px}
+body .noticeHub .fresh strong{font-weight:700}
+body .noticeHub .noticeText p{margin:2px 0 0;font-size:13px}
+body .noticeHub .noticeCard time{font-size:11.5px;font-variant-numeric:tabular-nums}
+@container(max-width:560px){
+ body .noticeHub .noticeCard{grid-template-columns:32px minmax(0,1fr);gap:3px 10px;padding:11px 12px}
+ body .noticeHub .noticeCard time{grid-column:2}
+ body .noticeHub .noticeBar{gap:6px;padding-bottom:10px}
+ body .noticeHub .noticeBar button{font-size:12px;padding:6px 9px}
+}

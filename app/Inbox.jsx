@@ -13,7 +13,7 @@ function Notice({row}){
  return <div className={'noticeCard '+type+(fresh?' fresh':'')}>
  <span className="noticeSymbol"><Icon size={19}/></span>
  <div className="noticeText"><strong>{title}{fresh&&<i aria-label="Unread"/>}</strong><p>{detail}</p></div>
- <time dateTime={date.toISOString()} title="Myanmar time">{date.toLocaleString('en-GB',{timeZone:'Asia/Yangon',month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'})}</time>
+ <time dateTime={date.toISOString()} title={date.toLocaleString('en-GB',{timeZone:'Asia/Yangon'})+' MMT'}>{date.toLocaleString('en-GB',{timeZone:'Asia/Yangon',month:'short',day:'numeric',...(date.getUTCFullYear()!==new Date().getUTCFullYear()?{year:'numeric'}:{}),hour:'2-digit',minute:'2-digit'})}</time>
  </div>
 }
 import {update} from './portal/actions'
