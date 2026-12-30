@@ -21,7 +21,8 @@
 .stepHead h4{margin:0;font-size:15px;letter-spacing:-.2px}
 .stepHead small{margin-left:auto;padding:1px 8px;border-radius:999px;background:var(--bg);font-size:11px;color:var(--soft)}
 .railSearch{display:flex;align-items:center;gap:7px;min-height:38px;margin:0 0 8px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--soft)}
-.railSearch:focus-within{border-color:var(--accent)}
+.portal .marketRail .railSearch:focus-within{border-color:var(--soft)}
+body .portal .marketRail .railSearch input:focus{outline:none;box-shadow:none}
 .railSearch input{flex:1;width:100%;min-height:34px;padding:3px 0;border:0;outline:none;background:transparent;font-size:13px;color:var(--ink)}
 .railSearch svg{flex:none}
 .railSelect{display:none}
