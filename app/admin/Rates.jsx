@@ -17,6 +17,8 @@ export default function Rates({fx,rules,edits,hidden,five,revision}){
   return ()=>controller.abort()
  },[version])
  const rows=data?.rows||[]
+ const [platform,setPlatform]=useState('')
+ const platforms=useMemo(()=>[...new Set(rows.map(x=>x[1]))].sort(),[data])
  const countries=useMemo(()=>[...new Set(rows.map(x=>x[0]))].sort(),[data])
  const valid=Number(rate)>0&&markup!==''&&Number(markup)>=0
  const settings={options:{fx:{currency,rate:Number(rate),markup:Number(markup),mode},rules,edits,hidden,five}}
@@ -24,7 +26,7 @@ export default function Rates({fx,rules,edits,hidden,five,revision}){
  const [picked,pick]=useState(new Set()),[action,act]=useState('add'),[value,amount]=useState('1'),[status,filter]=useState('')
  const key=r=>keyOf(r[0],r[1])
  const visible=r=>offer('5SIM'+key(r).slice(4),settings).visible
- const filtered=rows.filter(r=>(!country||r[0]===country)&&(!status||status===(visible(r)?'Listed':'Hidden'))&&(r[0]+' '+r[1]).toLowerCase().includes(query.trim().toLowerCase()))
+ const filtered=rows.filter(r=>(!platform||r[1]===platform)&&(!country||r[0]===country)&&(!status||status===(visible(r)?'Listed':'Hidden'))&&(r[0]+' '+r[1]).toLowerCase().includes(query.trim().toLowerCase()))
  const pageRows=filtered.slice(page*50,page*50+50)
  const quote=r=>valid?priceRow({country:r[0],platform:r[1],raw:r[2],currency:r[4]},settings):null
  const pricing=['add','set'].includes(action)
@@ -49,9 +51,10 @@ export default function Rates({fx,rules,edits,hidden,five,revision}){
  <label>{mode==='percent'?'Markup %':'Profit MMK'}<input required type="number" min="0" max="999999" name="markup" step={mode==='percent'?'.01':'1'} value={markup} onChange={e=>setMarkup(e.target.value)}/></label>
  <button disabled={!valid||!changed} name="op" value="rates">Apply to all</button></form>
  <small className="hint">{changed?'Preview only. Confirm feed currency before applying.':'Published · '+new Date(fx.updated).toLocaleString('en-GB',{timeZone:'Asia/Yangon'})+' MMT.'} Lowest in-stock quote. Individual markups marked * take priority.</small>
- <div className="tools"><form onSubmit={e=>e.preventDefault()}><input type="search" placeholder="Find platform or country" value={query} onChange={e=>{search(e.target.value);go(0)}}/><select aria-label="Country" value={country} onChange={e=>{select(e.target.value);go(0)}}><option value="">All countries</option>{countries.map(c=><option key={c}>{c}</option>)}</select></form><button className="ghost" onClick={()=>{go(0);refresh(version+1)}}>Refresh</button></div>
+ <div className="tools"><form onSubmit={e=>e.preventDefault()}><input type="search" placeholder="Find platform or country" value={query} onChange={e=>{search(e.target.value);pick(new Set());go(0)}}/><select aria-label="Country" value={country} onChange={e=>{select(e.target.value);pick(new Set());go(0)}}><option value="">All countries</option>{countries.map(c=><option key={c}>{c}</option>)}</select></form><button className="ghost" onClick={()=>{go(0);refresh(version+1)}}>Refresh</button></div>
  <div className="batchLine">
- <select aria-label="Visibility" value={status} onChange={e=>{filter(e.target.value);go(0)}}><option value="">Any status</option><option>Listed</option><option>Hidden</option></select>
+ <select aria-label="Platform" style={{maxWidth:'100%'}} value={platform} onChange={e=>{setPlatform(e.target.value);pick(new Set());go(0)}}><option value="">All platforms</option>{platforms.map(p=><option key={p}>{p}</option>)}</select>
+ <select aria-label="Visibility" value={status} onChange={e=>{filter(e.target.value);pick(new Set());go(0)}}><option value="">Any status</option><option>Listed</option><option>Hidden</option></select>
  <button type="button" className="ghost" disabled={!filtered.length||filtered.length>5000} onClick={()=>pick(new Set(filtered.map(key)))}>Select {filtered.length.toLocaleString()}</button>
  <button type="button" className="ghost" onClick={()=>pick(new Set())}>Clear</button>
  <form action={publish} onSubmit={e=>{if(!confirm('Apply '+action+(pricing?' '+value+' MMK':'')+' to '+selected.length+' selected listings across all pages?'))e.preventDefault()}}>

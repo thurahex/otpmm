@@ -1,3 +1,4 @@
+import Rules from './Rules'
 import TopUp from './TopUp'
 import './responsive.css'
 import Inbox from '../Inbox'
@@ -117,6 +118,7 @@ export default async function Portal({searchParams}){
 
  {tab==='home'&&!user&&<div className="intro"><h1>{t('SMS services','SMS ဝန်ဆောင်မှုများ')}</h1>{cfg.signup&&<a href="/portal?tab=signup">{t('Create account','အကောင့်ဖွင့်ရန်')} ↗</a>}</div>}
  {!cfg.paused&&!purchasing&&<p className="note">{t('Number purchases are currently unavailable. Browsing and saved items remain available.','နံပါတ်ဝယ်ယူမှုကို ခေတ္တ မရနိုင်ပါ။ ကြည့်ရှုခြင်းနှင့် သိမ်းထားသည့်အရာများ ဆက်သုံးနိုင်ပါသည်။')}</p>}
+ {((tab==='home'&&!cfg.paused)||tab==='orders'||tab==='saved')&&<Rules en={en}/>}
  {tab==='home'&&!cfg.paused&&<Explorer en={en} member={!!user} settings={publicSettings(settings)} ping={!!process.env.PING_API_KEY} live={liveSupplier}/>}
  {['signin','signup'].includes(tab)&&<article className="access"><h2>{signup?t('Create account','အကောင့်ဖွင့်ရန်'):t('Welcome back','အကောင့်ဝင်ရန်')}</h2>
  {process.env.GOOGLE_CLIENT_ID&&process.env.GOOGLE_CLIENT_SECRET&&<a className="oauth" href="/api/auth/google">{t('Continue with Google','Google ဖြင့် ဝင်ရန်')}</a>}
@@ -125,8 +127,8 @@ export default async function Portal({searchParams}){
  {btn(signup?'signup':'signin',signup?t('Register','မှတ်ပုံတင်ရန်'):t('Sign in','ဝင်ရန်'))}</form>
  <p>{t('Use the same sign-in method each time. Google and password accounts are separate.','ဝင်ရောက်နည်း တစ်မျိုးတည်းကိုသာ အမြဲသုံးပါ။ Google နှင့် စကားဝှက်အကောင့် သီးခြားစီဖြစ်သည်။')}</p>
  {cfg.signup&&<a href={'/portal?tab='+(signup?'signin':'signup')}>{signup?t('Sign in','ဝင်ရန်'):t('Create account','အကောင့်အသစ်ဖွင့်ရန်')} ↗</a>}</article>}
- {tab==='privacy'&&<article><h2>Privacy · ကိုယ်ရေးအချက်အလက်</h2><p>We store your account email, sign-in identifier, saved items, wallet activity, support messages and live order details in Neon. When you buy a number, the selected country, service and order status are shared with 5SIM to allocate the number and receive SMS; the SMS content is stored with your order. Session cookies keep you signed in for up to 24 hours. Uploaded transfer receipts are stored privately in Cloudflare R2 and accessible to their owner and administrators. Redact unrelated personal details. Request deletion through Support.</p><p>အကောင့်၊ ငွေစာရင်း၊ အကူအညီတောင်းစာနှင့် နံပါတ်အော်ဒါအချက်အလက်များကို သိမ်းဆည်းပါသည်။ နံပါတ်ဝယ်သောအခါ 5SIM သို့ နိုင်ငံ၊ ဝန်ဆောင်မှုနှင့် အော်ဒါအခြေအနေကို မျှဝေပြီး SMS ကို အော်ဒါတွင် သိမ်းဆည်းပါသည်။ ကိုယ်ရေးအချက်အလက်များကို ဖုံးထားပါ။ ဖျက်လိုပါက အကူအညီမှ ဆက်သွယ်ပါ။</p></article>}
- {tab==='terms'&&<article><h2>Terms · အသုံးပြုမှုစည်းကမ်း</h2><p>No impersonation, account abuse or fraud. Transfers require manual verification. Live number purchases are final once an SMS is delivered. A canceled or timed-out order without an SMS is refunded to your wallet automatically. A number reported as already used is not refundable under supplier rules. Contact Support about incorrect payments.</p><p>အခြားသူအဖြစ် ဟန်ဆောင်ခြင်း၊ အကောင့်အလွဲသုံးခြင်းနှင့် လိမ်လည်ခြင်းမပြုရ။ ငွေလွှဲမှုကို ဝန်ထမ်းမှ စစ်ဆေးပါမည်။ SMS ရောက်ပြီးနောက် နံပါတ်ဝယ်ယူမှုကို ပြန်အမ်းမည်မဟုတ်ပါ။ SMS မရောက်ဘဲ ပယ်ဖျက်/သက်တမ်းကုန်ပါက ပိုက်ဆံအိတ်သို့ အလိုအလျောက် ပြန်အမ်းပါမည်။ အသုံးပြုပြီးနံပါတ်အဖြစ် သတ်မှတ်ခံရပါက ပံ့ပိုးသူစည်းမျဉ်းအရ ပြန်အမ်းမည်မဟုတ်ပါ။</p></article>}
+ {tab==='privacy'&&<article><h2>Privacy · ကိုယ်ရေးအချက်အလက်</h2><p>We store your account email, sign-in identifier, saved items, wallet activity, support messages and live order details in Neon. When you buy a number, the selected country, service and order status are shared with an external SMS provider to allocate the number and receive SMS; the SMS content is stored with your order. Session cookies keep you signed in for up to 24 hours. Uploaded transfer receipts are stored privately in Cloudflare R2 and accessible to their owner and administrators. Redact unrelated personal details. Request deletion through Support.</p><p>အကောင့်၊ ငွေစာရင်း၊ အကူအညီတောင်းစာနှင့် နံပါတ်အော်ဒါအချက်အလက်များကို သိမ်းဆည်းပါသည်။ နံပါတ်ဝယ်သောအခါ ပြင်ပ SMS ဝန်ဆောင်မှုပေးသူထံ နိုင်ငံ၊ ဝန်ဆောင်မှုနှင့် အော်ဒါအခြေအနေကို မျှဝေပြီး SMS ကို အော်ဒါတွင် သိမ်းဆည်းပါသည်။ ကိုယ်ရေးအချက်အလက်များကို ဖုံးထားပါ။ ဖျက်လိုပါက အကူအညီမှ ဆက်သွယ်ပါ။</p></article>}
+ {tab==='terms'&&<Rules en={en} full/>}
  {user&&tab!=='home'&&tab!=='inbox'&&menus.some(x=>x[0]===tab)&&<>
  {tab!=='orders'&&tab!=='wallet'&&<h2>{menus.find(x=>x[0]===tab)[1]}</h2>}
  {tab==='wallet'&&<TopUp en={en} balance={balance} requestKey={randomUUID()} paused={cfg.paused} options={cfg.deposits&&!cfg.paused?methods(cfg).filter(m=>m.enabled):[]}/>} 
@@ -152,7 +154,7 @@ export default async function Portal({searchParams}){
  {r.state==='review'&&<p>{t('Payment is held while support checks this order with the supplier. Check this page for updates.','ငွေကို ခေတ္တထိန်းထားပြီး ပံ့ပိုးသူနှင့် စစ်ဆေးနေသည်။ အပ်ဒိတ်အတွက် ဤစာမျက်နှာကို ပြန်ကြည့်ပါ။')}</p>}
  {r.state==='banned'&&<p>{t('The supplier rejected this number as already used. It is not refundable under supplier rules. Contact Support if you need help.','ပံ့ပိုးသူက ဤနံပါတ်ကို အသုံးပြုပြီးဟု ငြင်းပယ်ထားသည်။ ပံ့ပိုးသူစည်းမျဉ်းအရ ပြန်အမ်းမည်မဟုတ်ပါ။ အကူအညီလိုပါက Support သို့ ဆက်သွယ်ပါ။')}</p>}
  {r.state==='refunded'&&<p>{t('This order was refunded to your wallet.','ဤအော်ဒါအတွက် ငွေကို ပိုက်ဆံအိတ်သို့ ပြန်အမ်းပြီးပါပြီ။')}</p>}
- {r.state==='waiting'&&<form className="line" action={update}>{base}{hidden('id',r.id)}<Submit name="op" value="cancel" pending={t('Canceling…','ပယ်ဖျက်နေသည်…')}>{t('Cancel & refund','ပယ်ဖျက်ပြီး ငွေပြန်ယူရန်')}</Submit></form>}
+ {r.state==='waiting'&&<form className="line" action={update}>{base}{hidden('id',r.id)}<Submit name="op" value="cancel" pending={t('Canceling…','ပယ်ဖျက်နေသည်…')}>{t('Request cancellation','ပယ်ဖျက်ရန် တောင်းဆိုမည်')}</Submit></form>}
  {r.state==='received'&&<form className="line" action={update}>{base}{hidden('id',r.id)}<Submit name="op" value="finish" pending={t('Finishing…','ပြီးဆုံးနေသည်…')}>{t('I have the code · Finish','ကုဒ်ရပြီ · ပြီးဆုံးရန်')}</Submit></form>}
  </div>}
  {r.receipt&&!r.receipt.startsWith('pending:')&&<a href={'/portal/receipt?id='+r.id}>{t('View receipt','ပြေစာကြည့်ရန်')}</a>}
