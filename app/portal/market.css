@@ -133,3 +133,30 @@ a.cartButton{text-decoration:none}
  .marketStats>span{min-width:calc(50% - 4px);padding:7px 9px}
  .marketStats strong{font-size:12.5px}
 }
+@media(max-width:760px){
+ .portal .market .marketMain .operatorRow:not(.operatorRowHead){
+  grid-template-columns:minmax(0,1fr) auto auto;
+  grid-template-areas:"pick price actions" "rate stock actions";
+  gap:0 9px;padding:7px 11px;min-height:64px;align-items:center
+ }
+ .portal .market .operatorRow .operatorPick{min-height:30px;gap:6px}
+ .portal .operatorRow .operatorIdentity{gap:3px 5px}
+ .portal .operatorRow .operatorIdentity strong{font-size:13px;white-space:normal;overflow-wrap:anywhere}
+ .portal .operatorRow .operatorIdentity em{font-size:10px;line-height:1.5;padding:1px 5px}
+ .portal .operatorRow .radioDot{width:13px;height:13px;flex:none}
+ .portal .operatorRow .rateCell{gap:5px;min-height:20px}
+ .portal .operatorRow .rateBar{height:4px;min-width:12px;max-width:52px}
+ .portal .operatorRow .rateCell :is(strong,small),.portal .operatorRow .stockCell{font-size:11.5px;line-height:1.5}
+ .portal .operatorRow .priceCell{font-size:13px;letter-spacing:0}
+ .portal .operatorRow .priceCell small{font-size:10px}
+ .portal .operatorRow .rowActions{align-self:center;gap:2px;justify-content:flex-end}
+ .portal .market .operatorRow .rowActions .iconButton{min-width:36px;min-height:42px;padding:0;background:transparent;color:var(--accent)}
+ .portal .market .operatorRow .rowActions .buyButton{flex:none;min-height:42px;padding:5px 11px;font-size:13px;border-radius:10px;max-width:94px}
+ .portal .market .marketTableTools{padding:8px 11px;gap:6px}
+}
+@media(max-width:380px){
+ .portal .market .marketMain .operatorRow:not(.operatorRowHead){padding-inline:7px;column-gap:5px}
+ .portal .operatorRow .rateBar{display:none}
+ .portal .market .operatorRow .rowActions .buyButton{padding-inline:8px}
+ .portal .operatorRow .operatorIdentity svg{display:none}
+}
