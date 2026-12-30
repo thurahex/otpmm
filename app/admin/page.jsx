@@ -5,10 +5,14 @@ import {LayoutDashboard,Users,ShoppingBag,Wallet,LifeBuoy,Settings2,Library,Hist
 import {database,current} from '../../lib/cloud.mjs'
 import {preferences,offer} from '../../lib/directory.mjs'
 import {update} from '../portal/actions'
+import Rates from './Rates'
+import Reports from './Reports'
+import {ChartColumn,Calculator} from 'lucide-react'
+import './reports.css'
 import Price from './Price'
 import './admin.css'
 
-const pages=[['overview','Overview',LayoutDashboard],['deposit','Deposits',Wallet],['order','Orders',ShoppingBag],['ticket','Support',LifeBuoy],['members','Customers',Users],['catalog','Pricing',Library],['ledger','Ledger',BookOpen],['log','Audit log',History],['settings','Settings',Settings2]]
+const pages=[['overview','Overview',LayoutDashboard],['reports','Reports',ChartColumn],['rates','All prices',Calculator],['deposit','Deposits',Wallet],['order','Orders',ShoppingBag],['ticket','Support',LifeBuoy],['members','Customers',Users],['catalog','Pricing',Library],['ledger','Ledger',BookOpen],['log','Audit log',History],['settings','Settings',Settings2]]
 const states={deposit:['pending','approved','rejected','adjusted'],order:['simulated','refunded'],ticket:['open','closed'],members:['active','suspended'],catalog:['enabled','hidden']}
 const date=d=>new Date(d).toLocaleString('en-GB',{timeZone:'Asia/Yangon',month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit'})
 const num=n=>Number(n).toLocaleString('en-US')
@@ -26,6 +30,7 @@ export default async function Admin({searchParams}){
  const base=<><input type="hidden" name="tab" value="admin"/>{Object.entries(filters).map(([name,value])=><input key={name} type="hidden" name={name} value={value}/>)}</>
  const [settings]=await sql`SELECT * FROM otpmm.settings WHERE id=1`
  const cfg=preferences(settings.options)
+ const customerInfo=section==='members'&&q.view?(await sql`SELECT count(*) FILTER(WHERE kind='order') volume,count(*) FILTER(WHERE kind='ticket' AND state='open') tickets,coalesce(sum(amount) FILTER(WHERE kind='order' AND state='simulated'),0) spent FROM otpmm.activity WHERE uid=${Number(q.view)||0}`)[0]:null
  const [counts]=await sql`SELECT (SELECT count(*) FROM otpmm.members) members,count(*) FILTER(WHERE kind='order') AS orders,count(*) FILTER(WHERE state='pending') AS pending,count(*) FILTER(WHERE state='open') AS tickets FROM otpmm.activity`
  let rows=[],headers=['Reference','Customer','Credits','Status','Time · MMT'],thread=[]
  if(section==='members'){
@@ -41,8 +46,8 @@ export default async function Admin({searchParams}){
  }else if(section==='log'){
   headers=['Event','Staff','Target','Action','Time · MMT']
   rows=await sql`SELECT l.*,m.email FROM otpmm.log l JOIN otpmm.members m ON l.actor=m.id WHERE action ILIKE ${pattern} OR m.email ILIKE ${pattern} ORDER BY l.id DESC LIMIT 11 OFFSET ${offset}`
- }else if(section!=='settings'){
-  rows=await sql`SELECT a.id,a.title,a.kind,a.amount,a.created,a.state,a.receipt,m.email FROM otpmm.activity a JOIN otpmm.members m ON m.id=a.uid WHERE
+ }else if(!['settings','reports','rates'].includes(section)){
+  rows=await sql`SELECT a.id,a.title,a.kind,a.amount,a.created,a.state,a.receipt,a.quote,m.email FROM otpmm.activity a JOIN otpmm.members m ON m.id=a.uid WHERE
   ((${section==='overview'} AND a.state IN ('pending','open')) OR a.kind=${section}) AND (${!status} OR a.state=${status}) AND
   (a.title ILIKE ${pattern} OR m.email ILIKE ${pattern} OR a.id::text=${search}) ORDER BY a.id DESC LIMIT 11 OFFSET ${offset}`
  }
@@ -61,7 +66,7 @@ export default async function Admin({searchParams}){
  {q.error&&<div role="alert">Could not apply change. Check the values and current status.</div>}
  {q.ok&&<div className="success" role="status">Changes saved</div>}
  {section==='overview'&&<div className="metrics">{cards.map(([key,title,value])=><a key={key} href={'/admin?section='+key+(key==='deposit'?'&status=pending':key==='ticket'?'&status=open':'')}><small>{title}</small><strong>{num(value)}</strong><ArrowUpRight size={15}/></a>)}</div>}
- {section==='settings'?<form className="settingsBox" action={update}>{base}
+ {section==='rates'?<Rates fx={cfg.fx} rules={cfg.rules}/>:section==='reports'?<Reports sql={sql} range={q.range}/>:section==='settings'?<form className="settingsBox" action={update}>{base}
  <div className="settingCols"><section><h3>Storefront</h3>
  <label>Display name<input name="brand" required maxLength={32} defaultValue={cfg.brand}/></label>
  <label>Default country<input name="country" defaultValue={cfg.country}/></label>
@@ -82,7 +87,7 @@ export default async function Admin({searchParams}){
  return <a key={r.id} href={url({view:r.id})} className="tr">{data.map((x,i)=><span key={i} title={String(x)}>{i===3?<em data-state={x}>{x}</em>:x}</span>)}<ChevronRight size={15}/></a>
  })}
  {!rows.length&&<div className="empty">{catalog?'Add a manual listing or set a price for a provider listing.':section==='overview'?'No pending deposits or open tickets.':'No matching records.'}</div>}</div>
- <div className="foot"><small>{catalog?'Manual listings & provider overrides':'Page '+p}</small><div>{p>1&&<a href={url({p:p-1})}>Previous</a>}{rows.length>10&&<a href={url({p:p+1})}>Next →</a>}</div></div></section>}
+ <div className="foot"><small>{catalog?'Manual estimates & individual markups':'Page '+p}</small><div>{p>1&&<a href={url({p:p-1})}>Previous</a>}{rows.length>10&&<a href={url({p:p+1})}>Next →</a>}</div></div></section>}
  </main>
  {(row||adding)&&<><a className="veil" href={url({})} aria-label="Close panel"/><section className="drawer" aria-label="Details">
  <div className="top"><h2>{adding?'New listing':label+' #'+row.id}</h2><a href={url({})} aria-label="Close"><X size={20}/></a></div>
@@ -91,16 +96,17 @@ export default async function Admin({searchParams}){
  <label>Platform<input required name="platform" maxLength={80} defaultValue={row?.platform}/></label>
  <Price rule={row} price={settings.price}/>
  <label className="toggle">Visible<input type="checkbox" name="enabled" defaultChecked={row?.enabled??true}/></label>
- <small>Use exact provider names for overrides. Manual listings do not reserve numbers.</small>
+ <small>5SIM uses the live feed cost plus this markup. The manual cost above is for illustration only for 5SIM.</small>
  <input type="hidden" name="original" value={row?.title||''}/><button name="op" value="rule">Save listing</button></form>{row&&action('deleteRule','Remove listing or override',true)}</>:<>
  <strong>{row.email}</strong><p>{date(row.created)} MMT</p><h3>{row.title||row.action||row.reason||row.method}</h3>
+ {row.quote?.cost!=null&&<output><small>Cost {num(row.quote.cost)} MMK {row.quote.raw&&' · '+row.quote.raw+' '+row.quote.currency+' × '+row.quote.rate}</small><strong>{row.state==='refunded'?'Refunded · 0 profit':'Gross profit '+num(row.amount-row.quote.cost)+' MMK'}</strong></output>}
  {row.amount!=null&&<p>{num(row.amount)} test credits</p>}<p>{row.state}</p>
  {row.receipt&&!row.receipt.startsWith('pending:')&&<a href={'/portal/receipt?id='+row.id} target="_blank" rel="noreferrer">View private receipt ↗</a>}
  {row.state==='pending'&&<>{action('approve','Approve credits')}{action('reject','Reject request',true)}</>}
  {row.state==='simulated'&&action('refund','Refund test order')}
- {section==='members'&&<>{row.state==='active'&&<form action={update}>{base}<input type="hidden" name="id" value={row.id}/><input type="hidden" name="key" value={randomUUID()}/>
- <label>Adjust test balance<select name="direction"><option value="credit">Credit</option><option value="debit">Debit</option></select></label>
- <input name="amount" type="number" min="1" max="1000000" placeholder="Amount" required/><input name="title" placeholder="Reason" required maxLength={200}/><button name="op" value="adjust">Apply adjustment</button></form>}
+ {section==='members'&&<><p>{customerInfo.volume} orders · {num(customerInfo.spent)} MMK volume · {customerInfo.tickets} open tickets</p><div className="row">{['order','deposit','ticket','ledger'].map(k=><a key={k} href={'/admin?section='+k+'&search='+encodeURIComponent(row.email)}>{k} ↗</a>)}</div>{row.state==='active'&&<form action={update}>{base}<input type="hidden" name="id" value={row.id}/><input type="hidden" name="key" value={randomUUID()}/>
+ <label>Test transaction<select name="direction"><option value="deposit">Manual deposit</option><option value="credit">Credit</option><option value="debit">Debit</option></select></label>
+ <input name="amount" type="number" min="1" max="1000000" placeholder="Amount" required/><input name="title" placeholder="Deposit reference or adjustment reason" required maxLength={200}/><button name="op" value="adjust">Record transaction</button></form>}
  {row.id!==user.id&&action('toggle',row.state==='active'?'Suspend account':'Restore account',row.state==='active')}</>}
  {thread.map((m,i)=><p key={i}><strong>{m.staff?'Staff':'Customer'}</strong> · {date(m.created)}<br/>{m.body}</p>)}
  {row.state==='open'&&<><form action={update}>{base}<input type="hidden" name="id" value={row.id}/><textarea required maxLength={500} name="title" placeholder="Reply to customer"/><button name="op" value="reply">Send reply</button></form>{action('close','Close ticket')}</>}

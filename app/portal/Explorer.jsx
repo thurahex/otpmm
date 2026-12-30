@@ -6,10 +6,10 @@ import {update} from './actions'
 
 export default function Explorer({en,member,settings,ping}){
  const t=(a,b)=>en?a:b,cfg=preferences(settings.options)
- const sources=[cfg.five&&'5SIM',cfg.ping&&ping&&'PingOTP',cfg.manual&&cfg.rules.some(x=>x.enabled&&x.title.startsWith('Manual · '))&&'Manual'].filter(Boolean)
+ const sources=[cfg.five&&'Standard',cfg.ping&&ping&&'Plus',cfg.manual&&cfg.rules.some(x=>x.enabled&&x.title.startsWith('Manual · '))&&'Manual'].filter(Boolean)
  const [source,choose]=useState(sources[0]),[areas,setAreas]=useState([]),[active,select]=useState(''),[items,setItems]=useState([])
  const [filter,find]=useState(''),[term,search]=useState(''),[state,status]=useState('loading'),[tick,refresh]=useState(0)
- const reverse=source==='PingOTP',manual=source==='Manual',region=t('Country','နိုင်ငံ'),service=t('Platform','ဝန်ဆောင်မှု')
+ const reverse=source==='Plus',manual=source==='Manual',region=t('Country','နိုင်ငံ'),service=t('Platform','ဝန်ဆောင်မှု')
  const match=(a,b)=>a.toLowerCase().includes(b.trim().toLowerCase())
  useEffect(()=>{
   if(!source)return
@@ -37,7 +37,7 @@ export default function Explorer({en,member,settings,ping}){
     const parent=areas.find(x=>x.id===active)?.name
     setItems(data.map(x=>{
      const title=[source,parent,x.name].join(' · ')
-     return {...x,title,key:crypto.randomUUID(),...offer(title,settings)}
+     return { ...x,title,key:crypto.randomUUID(),...(manual?offer(title,settings):{visible:true,price:reverse?settings.price:x.price})}
     }).filter(x=>x.visible))
     status('ready')
    }
@@ -59,10 +59,10 @@ export default function Explorer({en,member,settings,ping}){
  <select value={active} aria-label={reverse?service:region} onChange={e=>change(e.target.value)}>{areas.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></section>
  <section><h3>{selected||'…'}<small>{visible.length} {reverse?t('countries','နိုင်ငံ'):t('platforms','ခု')}</small></h3>
  <label><Search size={16}/><input type="search" value={term} onChange={e=>search(e.target.value)} placeholder={reverse?t('Find country','နိုင်ငံ ရှာရန်'):t('Find platform','ဝန်ဆောင်မှု ရှာရန်')}/></label>
- <div className="offer head"><span>{reverse?region:service}</span><span>{t('Stock','လက်ကျန်')}</span><span>{t('Test credits','စမ်းသပ်ငွေ')}</span><span/></div>
+ <div className="offer head"><span>{reverse?region:service}</span><span>{t('Stock','လက်ကျန်')}</span><span>MMK</span><span/></div>
  <div id="platformRows">{!visible.length&&<p role="status">{state==='loading'?t('Loading…','ရယူနေသည်…'):state==='failed'?t('Unable to load. Try refresh.','ပြန်ကြိုးစားပါ။'):t('No results','မတွေ့ပါ')}</p>}
  {visible.map(x=><form className="offer" key={x.id} action={update}>
- <input type="hidden" name="key" value={x.key}/><input type="hidden" name="title" value={x.title}/><input type="hidden" name="amount" value={x.price}/>
- <strong>{x.name}</strong><span>{x.stock?.toLocaleString()??'—'}</span><span>{x.price.toLocaleString()}</span>
- <div>{member?<><button name="op" value="saved" aria-label={'Save '+x.name}><Bookmark size={16}/></button>{cfg.orders&&<button name="op" value="order">{t('Test','စမ်းရန်')}</button>}</>:<a href="/portal?tab=signin">{t('Sign in','ဝင်ရန်')} ↗</a>}</div></form>)}</div></section></div></section>
+ <input type="hidden" name="key" value={x.key}/><input type="hidden" name="title" value={x.title}/><input type="hidden" name="amount" value={x.price??''}/>
+ <strong>{x.name}</strong><span>{x.stock?.toLocaleString()??'—'}</span><span className={x.price==null?'unpriced':''}>{x.price?.toLocaleString()??t('Unavailable','မရနိုင်ပါ')}</span>
+ <div>{member?<><button name="op" value="saved" aria-label={'Save '+x.name}><Bookmark size={16}/></button>{cfg.orders&&x.price!=null&&<button name="op" value="order">{t('Test','စမ်းရန်')}</button>}</>:<a href="/portal?tab=signin">{t('Sign in','ဝင်ရန်')} ↗</a>}</div></form>)}</div></section></div></section>
 }

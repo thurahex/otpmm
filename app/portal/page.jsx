@@ -1,3 +1,5 @@
+import {customerTitle} from '../../lib/quotes.mjs'
+import {snapshot} from '../../lib/feed.mjs'
 import {redirect} from 'next/navigation'
 import {preferences,offer,publicSettings} from '../../lib/directory.mjs'
 import {cookies} from 'next/headers'
@@ -30,6 +32,7 @@ export default async function Portal({searchParams}){
      const kind={wallet:'deposit',orders:'order',saved:'saved',support:'ticket'}[tab]
      rows=tab==='admin'?await sql`SELECT a.*,m.email FROM otpmm.activity a JOIN otpmm.members m ON m.id=a.uid WHERE kind<>'saved' ORDER BY (state IN ('pending','open')) DESC,a.id DESC LIMIT 21 OFFSET ${offset}`:
       await sql`SELECT * FROM otpmm.activity WHERE uid=${user.id} AND kind=${kind} ORDER BY id DESC LIMIT 21 OFFSET ${offset}`
+     if(tab==='saved')await Promise.all(rows.map(async r=>{try{r.currentPrice=(await snapshot(r.title,settings)).price}catch{r.currentPrice=null}}))
      const ids=rows.filter(x=>x.kind==='ticket').map(x=>x.id)
      if(ids.length)messages=await sql`SELECT * FROM otpmm.messages WHERE record=ANY(${ids}::int[]) ORDER BY id`
      if(tab==='wallet')ledger=await sql`SELECT * FROM otpmm.entries WHERE uid=${user.id} ORDER BY id DESC LIMIT 30`
@@ -77,12 +80,12 @@ export default async function Portal({searchParams}){
  {!rows.length&&<article>{t('No activity yet','မှတ်တမ်း မရှိသေးပါ')}<a href="/portal">{t('Explore services','ဝန်ဆောင်မှုများ ရှာရန်')} ↗</a></article>}
  {rows.slice(0,20).map(r=><article key={r.id}>
  <div className="row"><small>#{r.id} · {stamp(r.created)} MMT {admin&&' · '+r.email+' · '+r.kind}</small><em>{en?r.state:status[r.state]}</em></div>
- <h3>{r.title}</h3>{r.amount>0&&<strong>{r.amount.toLocaleString()} {t('test credits','စမ်းသပ်ငွေ')}</strong>}
+ <h3>{['order','saved'].includes(r.kind)?customerTitle(r.title):r.title}</h3>{r.amount>0&&<strong>{r.amount.toLocaleString()} {t('test credits','စမ်းသပ်ငွေ')}</strong>}
  {r.receipt&&!r.receipt.startsWith('pending:')&&<a href={'/portal/receipt?id='+r.id}>{t('View receipt','ပြေစာကြည့်ရန်')}</a>}
  {r.state==='pending'&&!admin&&!r.receipt&&configured()&&<form className="line" action={update}>{base}{hidden('id',r.id)}<label>{t('Synthetic receipt only','စမ်းသပ်ပြေစာသာ')} · 800 KB<input type="file" name="image" accept="image/jpeg,image/png,image/webp" required/></label>{btn('receipt',t('Upload','တင်ရန်'))}</form>}
  {admin&&r.state==='pending'&&<div className="actions">{action('approve','Approve',r.id)}{action('reject','Reject',r.id)}</div>}
  {admin&&r.state==='simulated'&&action('refund','Refund',r.id)}
- {r.kind==='saved'&&<div className="actions">{cfg.orders&&offer(r.title,settings).visible&&<form action={update}>{base}{hidden('key',randomUUID())}{hidden('title',r.title)}{hidden('amount',offer(r.title,settings).price)}{btn('order',t('Test order','စမ်းဝယ်ရန်')+' · '+offer(r.title,settings).price)}</form>}{action('remove',t('Remove','ဖယ်ရန်'),r.id)}</div>}
+ {r.kind==='saved'&&<div className="actions">{cfg.orders&&r.currentPrice!=null&&offer(r.title,settings).visible&&<form action={update}>{base}{hidden('key',randomUUID())}{hidden('title',customerTitle(r.title))}{hidden('amount',r.currentPrice)}{btn('order',t('Test order','စမ်းဝယ်ရန်')+' · '+r.currentPrice)}</form>}{action('remove',t('Remove','ဖယ်ရန်'),r.id)}</div>}
  {r.kind==='ticket'&&<>{messages.filter(m=>m.record===r.id).map(m=><p key={m.id}><strong>{m.staff?'Admin':'User'}</strong> · {m.body}</p>)}
  {r.state==='open'&&<><form className="line" action={update}>{base}{hidden('id',r.id)}<input name="title" maxLength={500} placeholder={t('Reply','စာပြန်ရန်')} required/>{btn('reply',t('Send','ပို့ရန်'))}</form>{admin&&action('close','Close',r.id)}</>}</>}
  </article>)}

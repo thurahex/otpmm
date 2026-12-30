@@ -22,10 +22,26 @@ export async function catalog(provider,id='',request=fetch,key=process.env.PING_
 }
 export default async function handler(req,res){
  if(req.method!=='GET')return res.status(405).end()
- const {provider,id=''}=req.query
+ const {id=''}=req.query
+ const provider=({standard:'5sim',plus:'pingotp'})[req.query.provider]||req.query.provider
  if(!['5sim','pingotp'].includes(provider)||typeof id!=='string'||!/^[\w.:-]{0,96}$/.test(id)||['.','..'].includes(id))return res.status(400).json({status:'invalid'})
  try{
-  const result=await catalog(provider,id)
+  let result
+  if(provider==='5sim'&&id){
+   const {feed}=await import('../../lib/feed.mjs')
+   const {database}=await import('../../lib/cloud.mjs')
+   const {priceRow}=await import('../../lib/quotes.mjs')
+   const {offer}=await import('../../lib/directory.mjs')
+   const sql=await database()
+   const [settings]=await sql`SELECT price,options FROM otpmm.settings WHERE id=1`
+   const {rows}=await feed()
+   const items=rows.filter(r=>r.code===id&&offer('5SIM · '+r.country+' · '+r.platform,settings).visible)
+    .map(r=>({id:r.platform,name:r.platform,stock:r.stock,price:priceRow(r,settings)?.price??null}))
+    .sort((a,b)=>a.name.localeCompare(b.name))
+   res.setHeader('Cache-Control','private, no-store')
+   return res.status(200).json({status:'ok',items})
+  }
+  result=await catalog(provider,id)
   if(result.status==='ok')res.setHeader('Cache-Control','public, s-maxage=300, stale-while-revalidate=60')
   return res.status(200).json(result)
  }catch{return res.status(503).json({status:'unavailable',items:[]})}

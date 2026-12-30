@@ -1,4 +1,6 @@
 'use server'
+import {snapshot} from '../../lib/feed.mjs'
+import {rateConfig,internalTitle} from '../../lib/quotes.mjs'
 import {offer,preferences,settingChange} from '../../lib/directory.mjs'
 import {cookies,headers} from 'next/headers'
 import {redirect} from 'next/navigation'
@@ -36,12 +38,13 @@ export async function update(form){
    const user=await current(sql,token)
    if(!user)throw Error()
    const uid=user.id,id=Number(form.get('id')||0),amount=Number(form.get('amount'))
-   const title=String(form.get('title')||'').trim().slice(0,500)
+   const rawTitle=String(form.get('title')||'').trim().slice(0,500)
+   const title=['order','saved'].includes(op)?internalTitle(rawTitle):rawTitle
    const valid=Number.isSafeInteger(amount)&&amount>0&&amount<=1000000
    const key=String(form.get('key')||'')
    const item=offer(title,settings)
    if((op==='saved'||op==='order')&&!item.visible)throw Error()
-   if(op==='order'&&(!cfg.orders||amount!==item.price))throw Error()
+   if(op==='order'&&!cfg.orders)throw Error()
    const request=uid+':'+op+':'+key
    await limit(sql,'user:'+uid,90)
    if(['ticket','deposit','saved','order'].includes(op)&&(!title||!/^[a-f0-9-]{36}$/.test(key)))throw Error()
@@ -52,11 +55,13 @@ export async function update(form){
      VALUES(${uid},${op},${title},${op==='deposit'?amount:0},${op==='ticket'?'open':op==='deposit'?'pending':'saved'},${ref})`
     next='/portal?tab='+({ticket:'support',deposit:'wallet',saved:'saved'}[op])+'&ok=1'
    }else if(op==='order'&&valid){
+    const quote=await snapshot(title,settings)
+    if(amount!==quote.price)throw Error()
     const [,rows]=await sql.transaction([
      sql`SELECT pg_advisory_xact_lock(2345,${uid}::int)`,
      sql`WITH purchase AS (
-      INSERT INTO otpmm.activity(uid,kind,title,amount,state,request)
-      SELECT ${uid},'order',${title},${amount}::int,'simulated',${request} FROM otpmm.settings
+      INSERT INTO otpmm.activity(uid,kind,title,amount,state,request,quote)
+      SELECT ${uid},'order',${title},${amount}::int,'simulated',${request},${JSON.stringify(quote)}::jsonb FROM otpmm.settings
       WHERE id=1 AND price=${settings.price} AND options=${JSON.stringify(settings.options)}::jsonb AND ${amount}::int<=(SELECT coalesce(sum(amount),0) FROM otpmm.entries WHERE uid=${uid})
       RETURNING id,uid,amount)
       INSERT INTO otpmm.entries(uid,record,amount,reason,actor) SELECT uid,id,-amount,'order',uid FROM purchase RETURNING id`
@@ -94,20 +99,22 @@ export async function update(form){
       credit AS (INSERT INTO otpmm.entries(uid,record,amount,reason,actor)
       SELECT uid,id,amount,${op},${uid} FROM changed WHERE ${op==='approve'||op==='refund'})
       SELECT id FROM changed`
-     }else if(['preferences','rule','deleteRule'].includes(op)){
-     const updated=settingChange(form,settings.options)
+     }else if(['preferences','rule','deleteRule','rates'].includes(op)){
+     const updated=op==='rates'?{...settings.options,fx:rateConfig(form)}:settingChange(form,settings.options)
      if(op==='preferences'&&!valid)throw Error()
      command=sql`UPDATE otpmm.settings SET options=${JSON.stringify(updated)}::jsonb,price=${op==='preferences'?amount:settings.price},notice=CASE WHEN ${op==='preferences'} THEN ${title} ELSE notice END WHERE id=1 AND options=${JSON.stringify(settings.options)}::jsonb RETURNING id`
     }else if(op==='adjust'&&valid&&title&&/^[a-f0-9-]{36}$/.test(key)){
+     const deposit=form.get('direction')==='deposit'
+     if(deposit&&!/^[A-Za-z0-9_-]{5,64}$/.test(title))throw Error()
      const delta=form.get('direction')==='debit'?-amount:amount
      const [,changes]=await sql.transaction([sql`SELECT pg_advisory_xact_lock(2345,${id}::int)`,
       sql`WITH adjustment AS (
        INSERT INTO otpmm.activity(uid,kind,title,amount,state,request)
-       SELECT id,'deposit',${'Admin · '+title},${amount},'adjusted',${request} FROM otpmm.members
+       SELECT id,'deposit',${'Admin · '+title},${amount},${deposit?'approved':'adjusted'},${deposit?'deposit:'+title.toLowerCase():request} FROM otpmm.members
        WHERE id=${id} AND active AND (SELECT coalesce(sum(amount),0) FROM otpmm.entries WHERE uid=${id})+${delta}::int>=0
        RETURNING id,uid), entry AS (
-       INSERT INTO otpmm.entries(uid,record,amount,reason,actor) SELECT uid,id,${delta},'adjustment',${uid} FROM adjustment)
-       INSERT INTO otpmm.log(actor,action,target) SELECT ${uid},${'adjust '+delta},uid FROM adjustment RETURNING id`])
+       INSERT INTO otpmm.entries(uid,record,amount,reason,actor) SELECT uid,id,${delta},${deposit?'manual deposit':'adjustment'},${uid} FROM adjustment)
+       INSERT INTO otpmm.log(actor,action,target) SELECT ${uid},${(deposit?'deposit ':'adjust ')+delta},uid FROM adjustment RETURNING id`])
      if(!changes.length)throw Error()
      command=null
     }else if(op==='settings'&&valid){

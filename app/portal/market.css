@@ -18,3 +18,5 @@
 .market form.offer:hover{background:var(--bg)}.market .offer>div{justify-content:flex-end;gap:4px}
 .market .offer button{padding:4px 8px}.market button[value=order]{background:var(--tint);color:var(--accent);font-size:13px}.market .offer a{font-size:13px}
 @media(max-width:720px){.market .twopanels{display:block}.market .countries h3,.market .countries label,.market .countrylist{display:none}.market .countries select{display:block;padding:10px;width:100%;background:var(--card);color:var(--ink);font:inherit;border:0}.market .countries{margin-bottom:10px}.market .offer,.market form.offer:not(.row,.line){grid-template-columns:minmax(0,1fr) 16% 20% 82px;font-size:12px;gap:4px;padding:0 9px}.market .offer.head{font-size:11px}.market .offer button{padding:4px}.market .offer a{font-size:12px}.market #platformRows{height:55dvh}.portal .intro a{font-size:12px}.portal .intro h1{font-size:19px}}
+
+.market .offer>span{overflow-wrap:anywhere}.market .offer .unpriced{font-size:12px;color:var(--soft)}
