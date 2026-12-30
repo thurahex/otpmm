@@ -1,0 +1,28 @@
+.desk .subTabs,.batchLine,.batchLine form,.listingName{display:flex;align-items:center;gap:7px}
+.desk .subTabs{flex:none;flex-wrap:wrap}
+.desk .subTabs a{font-size:13px;color:var(--soft);padding:7px 12px;border-radius:9px}
+.desk .subTabs a[aria-current],.desk .manageLine[data-picked=true]{background:var(--tint);color:var(--accent)}
+.desk .batchLine{flex-wrap:wrap;padding:8px 14px;border-top:1px solid var(--line)}
+.batchLine form{margin-left:auto;flex-wrap:wrap}
+.desk .batchLine input[type=number]{width:95px}
+.desk .manageLine{display:grid;grid-template-columns:24px minmax(130px,2fr) 64px repeat(3,minmax(65px,1fr)) minmax(92px,1.2fr);align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line);font-size:13px;cursor:pointer}
+.desk .manageLine input[type=checkbox]{appearance:auto;width:17px;height:17px;min-height:0;accent-color:#167b64;padding:0}
+.desk .manageLine input:before{display:none}
+.desk .manageLine small{display:block}
+.desk .manageLine .listed,.manageLine strong{color:var(--accent)}
+.manageLine del{font-weight:400;color:var(--soft)}
+.initialMark{font-size:11px;color:var(--accent);width:22px}
+.desk .rates{min-height:0;overflow:auto}
+.desk .rates .scrollTable{min-height:150px}
+@media(max-width:1050px){
+ .desk .rates>*{flex-shrink:0}
+ .desk .rates .scrollTable{overflow:visible;min-height:auto}
+ .desk .manageLine{grid-template-columns:22px minmax(0,1fr) auto auto;gap:5px;padding:10px}
+ .desk .manageLine.th span:nth-child(n+3){display:none}
+ .manageLine strong{grid-row:1;grid-column:4}
+ .manageLine [data-label]{grid-row:2;font-size:12px}
+ .manageLine [data-label="API"]{grid-column:2}
+ .manageLine [data-label]:before{content:attr(data-label) ' ';color:var(--soft)}
+ .desk .batchLine,.batchLine form{gap:5px;margin:0}
+ .desk .batchLine :is(button,input,select){font-size:12px;padding:6px}
+}

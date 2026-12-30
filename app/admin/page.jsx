@@ -1,3 +1,5 @@
+import {hash} from '../../lib/cloud.mjs'
+import './manager.css'
 import Inbox from '../Inbox'
 import Copy from '../Copy'
 import {unread} from '../../lib/inbox.mjs'
@@ -35,6 +37,9 @@ export default async function Admin({searchParams}){
  const [section,label]=pages.find(x=>x[0]===q.section)||pages[0]
  const p=Math.max(1,Math.min(99999,parseInt(q.p)||1)),offset=(p-1)*10,search=String(q.search||'').trim().slice(0,100),pattern='%'+search+'%'
  const status=states[section]?.includes(q.status)?q.status:''
+ const groups=[['Overview','overview','reports'],['Listings','rates','catalog'],['Payments','payments','deposit','ledger'],['Orders','order'],['Customers','members'],['Support','ticket','inbox'],['Settings','settings','log']]
+ const group=groups.find(g=>g.slice(1).includes(section))
+ const navigation=groups.map(([title,key,...rest])=>[key,title,pages.find(p=>p[0]===key)[2]])
  const filters={section,p,search,status}
  const url=extra=>'/admin?'+new URLSearchParams({...filters,...extra})
  const base=<><input type="hidden" name="tab" value="admin"/>{Object.entries(filters).map(([name,value])=><input key={name} type="hidden" name={name} value={value}/>)}</>
@@ -72,13 +77,14 @@ export default async function Admin({searchParams}){
  const cards=[['members','Customers',counts.members],['order','Orders',counts.orders],['deposit','Pending deposits',counts.pending],['ticket','Open tickets',counts.tickets]]
  return <div className="desk">
  <aside><a className="logo" href="/admin"><MessagesSquare/>{cfg.brand}</a><small>WORKSPACE</small>
- <nav>{pages.map(([key,title,Icon])=><a key={key} aria-current={key===section?'page':undefined} href={'/admin?section='+key}><Icon size={17}/>{title}{key==='deposit'&&Number(counts.pending)>0&&<i>{counts.pending}</i>}</a>)}</nav>
+ <nav>{navigation.map(([key,title,Icon])=><a key={key} aria-current={key===group[1]?'page':undefined} href={'/admin?section='+key}><Icon size={17}/>{title}{key==='payments'&&Number(counts.pending)>0&&<i>{counts.pending}</i>}</a>)}</nav>
  <a className="back" href="/portal">Customer portal <ArrowUpRight size={16}/></a></aside>
- <main><form id="serviceControl" style={{display:"none"}} hidden action={update}>{base}<input type="hidden" name="op" value="service"/><input type="hidden" name="mode" value={cfg.paused?'resume':'pause'}/></form><div className="top"><Drawer label="Admin menu"><nav>{pages.map(([key,title,Icon])=><a key={key} aria-current={key===section?'page':undefined} href={'/admin?section='+key}><Icon size={17}/>{title}{key==='deposit'&&Number(counts.pending)>0&&<i>{counts.pending}</i>}</a>)}</nav><a href="/portal">Customer portal <ArrowUpRight size={16}/></a><form className="menuPreferences" action={update}>{base}<button name="op" value="theme"><Moon size={18}/>Light / dark mode</button><button name="op" value="out"><LogOut size={18}/>Sign out</button></form></Drawer><h1>{label}</h1><div><a href="/admin?section=settings" className="pill">{cfg.paused?'Paused':'Open'}</a><form className="desktopAccount" action={update}>{base}<button className="ghost" name="op" value="theme" aria-label="Theme"><Moon size={16}/></button></form><a className="inboxBell" href="/admin?section=inbox" aria-label={'Notifications, '+count+' unread'} title="Notifications"><Bell size={20}/>{count>0&&<span>{count>99?'99+':count}</span>}</a><b title={user.email}>{user.email[0].toUpperCase()}</b></div></div>
- {q.error&&<div role="alert">{q.error==='supplierCheck'?'Supplier check failed. Check the API key, account status and connection.':'Could not apply change. Check the values and current status.'}</div>}
+ <main><form id="serviceControl" style={{display:"none"}} hidden action={update}>{base}<input type="hidden" name="op" value="service"/><input type="hidden" name="mode" value={cfg.paused?'resume':'pause'}/></form><div className="top"><Drawer label="Admin menu"><nav>{navigation.map(([key,title,Icon])=><a key={key} aria-current={key===group[1]?'page':undefined} href={'/admin?section='+key}><Icon size={17}/>{title}{key==='payments'&&Number(counts.pending)>0&&<i>{counts.pending}</i>}</a>)}</nav><a href="/portal">Customer portal <ArrowUpRight size={16}/></a><form className="menuPreferences" action={update}>{base}<button name="op" value="theme"><Moon size={18}/>Light / dark mode</button><button name="op" value="out"><LogOut size={18}/>Sign out</button></form></Drawer><h1>{label}</h1><div><a href="/admin?section=settings" className="pill">{cfg.paused?'Paused':'Open'}</a><form className="desktopAccount" action={update}>{base}<button className="ghost" name="op" value="theme" aria-label="Theme"><Moon size={16}/></button></form><a className="inboxBell" href="/admin?section=inbox" aria-label={'Notifications, '+count+' unread'} title="Notifications"><Bell size={20}/>{count>0&&<span>{count>99?'99+':count}</span>}</a><b title={user.email}>{user.email[0].toUpperCase()}</b></div></div>
+ {group.length>2&&<div className="subTabs">{group.slice(1).map(k=><a key={k} aria-current={k===section?'page':undefined} href={'/admin?section='+k}>{({rates:'Price manager',catalog:'Custom rules',payments:'Methods',overview:'Summary',settings:'General'})[k]||pages.find(p=>p[0]===k)[1]}</a>)}</div>}
+ {q.error&&<div role="alert">{q.error==='batch'?'No changes saved. Refresh prices and check source availability, hidden countries and price limits.':q.error==='supplierCheck'?'Supplier check failed. Check the API key, account status and connection.':'Could not apply change. Check the values and current status.'}</div>}
  {q.ok&&<div className="success" role="status">Changes saved</div>}
  {section==='overview'&&<div className="metrics">{cards.map(([key,title,value])=><a key={key} href={'/admin?section='+key+(key==='deposit'?'&status=pending':key==='ticket'?'&status=open':'')}><small>{title}</small><strong>{num(value)}</strong><ArrowUpRight size={15}/></a>)}</div>}
- {section==='inbox'?<Inbox sql={sql} uid={user.id} staff base={base} page={p}/>:section==='payments'?<Payments cfg={cfg} pending={counts.pending} base={base}/>:section==='rates'?<Rates fx={cfg.fx} rules={cfg.rules}/>:section==='reports'?<Reports sql={sql} range={q.range}/>:section==='settings'?<form className="settingsBox" action={update}>{base}
+ {section==='inbox'?<Inbox sql={sql} uid={user.id} staff base={base} page={p}/>:section==='payments'?<Payments cfg={cfg} pending={counts.pending} base={base}/>:section==='rates'?<Rates key={hash(JSON.stringify(settings.options))} revision={hash(JSON.stringify(settings.options))} fx={cfg.fx} rules={cfg.rules} edits={cfg.edits||{}} hidden={cfg.hidden} five={cfg.five}/>:section==='reports'?<Reports sql={sql} range={q.range}/>:section==='settings'?<form className="settingsBox" action={update}>{base}
  <div className="settingCols"><section><h3>Storefront</h3>
  <label>Display name<input name="brand" required maxLength={32} defaultValue={cfg.brand}/></label>
  <label>Default country<input name="country" defaultValue={cfg.country}/></label>

@@ -10,6 +10,6 @@ export async function GET(){
   if(!(await current(sql,token))?.admin)return new Response(null,{status:404})
   const [settings]=await sql`SELECT price,options FROM otpmm.settings WHERE id=1`
   const {rows,at}=await feed()
-  return Response.json({at,rows:rows.map(x=>[x.country,x.platform,x.raw,x.stock,x.currency,priceRow(x,settings)?.custom||false])},{headers:{'Cache-Control':'private, no-store'}})
+  return Response.json({at,rows:rows.map(x=>[x.country,x.platform,x.raw,x.stock,x.currency,priceRow(x,settings)?.custom||false,x.iso])},{headers:{'Cache-Control':'private, no-store'}})
  }catch{return new Response(null,{status:503})}
 }
