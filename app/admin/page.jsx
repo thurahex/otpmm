@@ -1,3 +1,4 @@
+import Drawer from '../Drawer'
 import {cookies} from 'next/headers'
 import {redirect} from 'next/navigation'
 import {randomUUID} from 'node:crypto'
@@ -13,7 +14,7 @@ import Price from './Price'
 import './admin.css'
 
 const pages=[['overview','Overview',LayoutDashboard],['reports','Reports',ChartColumn],['rates','All prices',Calculator],['deposit','Deposits',Wallet],['order','Orders',ShoppingBag],['ticket','Support',LifeBuoy],['members','Customers',Users],['catalog','Pricing',Library],['ledger','Ledger',BookOpen],['log','Audit log',History],['settings','Settings',Settings2]]
-const states={deposit:['pending','approved','rejected','adjusted'],order:['simulated','refunded'],ticket:['open','closed'],members:['active','suspended'],catalog:['enabled','hidden']}
+const states={deposit:['pending','approved','rejected','adjusted'],order:['completed','refunded'],ticket:['open','closed'],members:['active','suspended'],catalog:['enabled','hidden']}
 const date=d=>new Date(d).toLocaleString('en-GB',{timeZone:'Asia/Yangon',month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit'})
 const num=n=>Number(n).toLocaleString('en-US')
 export default async function Admin({searchParams}){
@@ -30,9 +31,9 @@ export default async function Admin({searchParams}){
  const base=<><input type="hidden" name="tab" value="admin"/>{Object.entries(filters).map(([name,value])=><input key={name} type="hidden" name={name} value={value}/>)}</>
  const [settings]=await sql`SELECT * FROM otpmm.settings WHERE id=1`
  const cfg=preferences(settings.options)
- const customerInfo=section==='members'&&q.view?(await sql`SELECT count(*) FILTER(WHERE kind='order') volume,count(*) FILTER(WHERE kind='ticket' AND state='open') tickets,coalesce(sum(amount) FILTER(WHERE kind='order' AND state='simulated'),0) spent FROM otpmm.activity WHERE uid=${Number(q.view)||0}`)[0]:null
+ const customerInfo=section==='members'&&q.view?(await sql`SELECT count(*) FILTER(WHERE kind='order') volume,count(*) FILTER(WHERE kind='ticket' AND state='open') tickets,coalesce(sum(amount) FILTER(WHERE kind='order' AND state='completed'),0) spent FROM otpmm.activity WHERE uid=${Number(q.view)||0}`)[0]:null
  const [counts]=await sql`SELECT (SELECT count(*) FROM otpmm.members) members,count(*) FILTER(WHERE kind='order') AS orders,count(*) FILTER(WHERE state='pending') AS pending,count(*) FILTER(WHERE state='open') AS tickets FROM otpmm.activity`
- let rows=[],headers=['Reference','Customer','Credits','Status','Time · MMT'],thread=[]
+ let rows=[],headers=['Reference','Customer','MMK','Status','Time · MMT'],thread=[]
  if(section==='members'){
   headers=['Customer','Method','Balance','Status','Joined · MMT']
   rows=await sql`SELECT m.id,m.email,m.created,split_part(identity,':',1) AS method,CASE WHEN active THEN 'active' ELSE 'suspended' END AS state,
@@ -41,7 +42,7 @@ export default async function Admin({searchParams}){
   headers=['Platform · Country','Source','Cost','Profit','Selling price']
   rows=cfg.rules.map((r,i)=>({...r,...offer(r.title,settings),id:i+1,source:r.title.split(' · ')[0],state:r.enabled?'enabled':'hidden'})).filter(r=>r.title.toLowerCase().includes(search.toLowerCase())&&(!status||status===r.state)).slice(offset,offset+11)
  }else if(section==='ledger'){
-  headers=['Entry','Customer','Credits','Type','Time · MMT']
+  headers=['Entry','Customer','MMK','Type','Time · MMT']
   rows=await sql`SELECT e.*,m.email FROM otpmm.entries e JOIN otpmm.members m ON m.id=e.uid WHERE m.email ILIKE ${pattern} OR e.record::text=${search} ORDER BY e.id DESC LIMIT 11 OFFSET ${offset}`
  }else if(section==='log'){
   headers=['Event','Staff','Target','Action','Time · MMT']
@@ -55,14 +56,14 @@ export default async function Admin({searchParams}){
  if(row?.kind==='ticket')thread=await sql`SELECT staff,body,created FROM otpmm.messages WHERE record=${row.id} ORDER BY id`
  const catalog=section==='catalog',adding=catalog&&q.view==='new'
  function action(op,text,danger=false){
-  return <form action={update}>{base}<input type="hidden" name="id" value={row.id}/><input type="hidden" name="title" value={row.title||''}/><button className={danger?'danger':''} name="op" value={op}>{text}</button></form>
+  return <form action={update}>{base}<input type="hidden" name="id" value={row.id}/><input type="hidden" name="title" value={row.title||''}/>{op==='approve'&&<label><input type="checkbox" name="verified" required/> I verified the reference, sender and amount in the receiving account.</label>}<button className={danger?'danger':''} name="op" value={op}>{text}</button></form>
  }
  const cards=[['members','Customers',counts.members],['order','Orders',counts.orders],['deposit','Pending deposits',counts.pending],['ticket','Open tickets',counts.tickets]]
  return <div className="desk">
  <aside><a className="logo" href="/admin"><MessagesSquare/>{cfg.brand}</a><small>WORKSPACE</small>
  <nav>{pages.map(([key,title,Icon])=><a key={key} aria-current={key===section?'page':undefined} href={'/admin?section='+key}><Icon size={17}/>{title}{key==='deposit'&&Number(counts.pending)>0&&<i>{counts.pending}</i>}</a>)}</nav>
  <a className="back" href="/portal">Customer portal <ArrowUpRight size={16}/></a></aside>
- <main><div className="top"><h1>{label}</h1><div><span className="pill">Test mode</span><form action={update}>{base}<button className="ghost" name="op" value="theme" aria-label="Theme"><Moon size={16}/></button></form><b title={user.email}>{user.email[0].toUpperCase()}</b></div></div>
+ <main><div className="top"><Drawer label="Admin menu"><nav>{pages.map(([key,title,Icon])=><a key={key} aria-current={key===section?'page':undefined} href={'/admin?section='+key}><Icon size={17}/>{title}{key==='deposit'&&Number(counts.pending)>0&&<i>{counts.pending}</i>}</a>)}</nav><a href="/portal">Customer portal <ArrowUpRight size={16}/></a></Drawer><h1>{label}</h1><div><span className="pill">SMS paused</span><form action={update}>{base}<button className="ghost" name="op" value="theme" aria-label="Theme"><Moon size={16}/></button></form><b title={user.email}>{user.email[0].toUpperCase()}</b></div></div>
  {q.error&&<div role="alert">Could not apply change. Check the values and current status.</div>}
  {q.ok&&<div className="success" role="status">Changes saved</div>}
  {section==='overview'&&<div className="metrics">{cards.map(([key,title,value])=><a key={key} href={'/admin?section='+key+(key==='deposit'?'&status=pending':key==='ticket'?'&status=open':'')}><small>{title}</small><strong>{num(value)}</strong><ArrowUpRight size={15}/></a>)}</div>}
@@ -70,12 +71,12 @@ export default async function Admin({searchParams}){
  <div className="settingCols"><section><h3>Storefront</h3>
  <label>Display name<input name="brand" required maxLength={32} defaultValue={cfg.brand}/></label>
  <label>Default country<input name="country" defaultValue={cfg.country}/></label>
- <label>Default selling price · test credits<input name="amount" type="number" min="1" max="1000000" required defaultValue={settings.price}/></label>
+ <label>Default selling price · MMK<input name="amount" type="number" min="1" max="1000000" required defaultValue={settings.price}/></label>
  <label>Announcement<textarea name="title" maxLength={500} defaultValue={settings.notice}/></label></section>
- <section><h3>Availability</h3>{[['signup','Password registration'],['orders','Test orders'],['deposits','Credit requests'],['five','5SIM listings'],['ping','PingOTP listings'],['manual','Manual listings']].map(([key,name])=><label className="toggle" key={key}>{name}<input type="checkbox" name={key} defaultChecked={cfg[key]}/></label>)}
+ <section><h3>Availability</h3><label>Public payment method, recipient and number<input name="payment" maxLength={180} defaultValue={cfg.payment||''} placeholder="Leave blank to pause transfers"/></label>{[['signup','Password registration'],['deposits','Manual top-ups'],['five','5SIM listings'],['ping','PingOTP listings'],['manual','Manual listings']].map(([key,name])=><label className="toggle" key={key}>{name}<input type="checkbox" name={key} defaultChecked={cfg[key]}/></label>)}
  {!process.env.PING_API_KEY&&<small>PingOTP needs an API key.</small>}
  <label>Hide countries or platforms<textarea name="hidden" placeholder="Comma-separated names" defaultValue={cfg.hidden.join(', ')}/></label>
- </section></div><div className="foot"><small>Changes affect the test portal.</small><button name="op" value="preferences">Save settings</button></div></form>:
+ </section></div><div className="foot"><small>Leave payment details blank until SMS is available.</small><button name="op" value="preferences">Save settings</button></div></form>:
  <section className="tableBox">
  <div className="tools">{section==='overview'&&<h3>Needs review</h3>}
  <form><input type="hidden" name="section" value={section}/><label><Search size={16}/><input name="search" type="search" placeholder={catalog?'Platform or country':'Search…'} defaultValue={search}/></label>
@@ -100,12 +101,11 @@ export default async function Admin({searchParams}){
  <input type="hidden" name="original" value={row?.title||''}/><button name="op" value="rule">Save listing</button></form>{row&&action('deleteRule','Remove listing or override',true)}</>:<>
  <strong>{row.email}</strong><p>{date(row.created)} MMT</p><h3>{row.title||row.action||row.reason||row.method}</h3>
  {row.quote?.cost!=null&&<output><small>Cost {num(row.quote.cost)} MMK {row.quote.raw&&' · '+row.quote.raw+' '+row.quote.currency+' × '+row.quote.rate}</small><strong>{row.state==='refunded'?'Refunded · 0 profit':'Gross profit '+num(row.amount-row.quote.cost)+' MMK'}</strong></output>}
- {row.amount!=null&&<p>{num(row.amount)} test credits</p>}<p>{row.state}</p>
+ {row.amount!=null&&<p>{num(row.amount)} MMK</p>}<p>{row.state}</p>
  {row.receipt&&!row.receipt.startsWith('pending:')&&<a href={'/portal/receipt?id='+row.id} target="_blank" rel="noreferrer">View private receipt ↗</a>}
- {row.state==='pending'&&<>{action('approve','Approve credits')}{action('reject','Reject request',true)}</>}
- {row.state==='simulated'&&action('refund','Refund test order')}
+ {row.state==='pending'&&<>{action('approve','Approve MMK')}{action('reject','Reject request',true)}</>}
  {section==='members'&&<><p>{customerInfo.volume} orders · {num(customerInfo.spent)} MMK volume · {customerInfo.tickets} open tickets</p><div className="row">{['order','deposit','ticket','ledger'].map(k=><a key={k} href={'/admin?section='+k+'&search='+encodeURIComponent(row.email)}>{k} ↗</a>)}</div>{row.state==='active'&&<form action={update}>{base}<input type="hidden" name="id" value={row.id}/><input type="hidden" name="key" value={randomUUID()}/>
- <label>Test transaction<select name="direction"><option value="deposit">Manual deposit</option><option value="credit">Credit</option><option value="debit">Debit</option></select></label>
+ <label><input type="checkbox" name="verified" required/> I verified this balance change and any incoming transfer.</label><label>Wallet entry · MMK<select name="direction"><option value="deposit">Manual deposit</option><option value="credit">Credit</option><option value="debit">Debit</option></select></label>
  <input name="amount" type="number" min="1" max="1000000" placeholder="Amount" required/><input name="title" placeholder="Deposit reference or adjustment reason" required maxLength={200}/><button name="op" value="adjust">Record transaction</button></form>}
  {row.id!==user.id&&action('toggle',row.state==='active'?'Suspend account':'Restore account',row.state==='active')}</>}
  {thread.map((m,i)=><p key={i}><strong>{m.staff?'Staff':'Customer'}</strong> · {date(m.created)}<br/>{m.body}</p>)}
