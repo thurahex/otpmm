@@ -103,8 +103,9 @@ export async function update(form){
      }
     }else{
      let raw
-     try{raw=await buyActivation({country:quote.code,product,maxPrice:quote.raw})}
+     try{raw=await buyActivation({country:quote.code,product,operator:quote.operator||'any',maxPrice:quote.raw})}
      catch(error){
+      console.error('5sim purchase failed',{code:error?.code||'unknown',status:error?.status||0,message:String(error?.message||'').slice(0,200)})
       if(error?.ambiguous){
        try{
         await sql`UPDATE otpmm.activity SET state='review',provider_status=${('purchase_unknown:'+String(error?.code||'error')).slice(0,120)},last_checked=now(),

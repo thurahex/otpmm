@@ -118,6 +118,7 @@ export default async function Admin({searchParams}){
  {row.kind==='order'&&<div className="orderFacts">
   {row.phone&&<p><small>Number</small><span className="factRow"><strong>{row.phone}</strong><Copy text={row.phone} label="Copy number"/></span></p>}
   {row.provider_id&&<p><small>5SIM order</small><strong>#{row.provider_id}</strong></p>}
+  {row.quote?.operator&&<p><small>5SIM operator</small><strong>{row.quote.operator}</strong></p>}
   {row.provider_status&&<p><small>Supplier status</small><strong>{row.provider_status}</strong></p>}
   {row.expires&&<p><small>Number expires</small><strong>{date(row.expires)} MMT</strong></p>}
  </div>}

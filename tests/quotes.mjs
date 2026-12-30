@@ -15,6 +15,20 @@ test('cheapest available supplier and conversion before markup',()=>{
  assert.equal(priceRow(row,{options:{}}),null)
  assert.equal(priceRow({...row,currency:'RUB'},settings),null)
 })
+test('feed avoids cheap operators with very low delivery rates',()=>{
+ const table=flatten({usa:{tiktok:{
+  virtual8:{cost:.17,count:11654,rate:1.24},
+  virtual51:{cost:.2,count:94055,rate:37.5},
+  virtual63:{cost:.2195,count:858,rate:57.14},
+  virtual28:{cost:.258,count:34390,rate:38.1}
+ }}})
+ assert.equal(table.length,1)
+ assert.equal(table[0].operator,'virtual51')
+ assert.equal(table[0].raw,.2)
+ assert.equal(table[0].rate,37.5)
+ const unrated=flatten({x:{y:{a:{cost:.1,count:100},b:{cost:.2,count:100}}}})
+ assert.equal(unrated[0].operator,'a')
+})
 test('override uses current cost, private amounts stay private',()=>{
  const title='5SIM · Thailand · example'
  const options={...settings.options,rules:[{title,enabled:true,mode:'fixed',markup:50,cost:90,profit:50}]}

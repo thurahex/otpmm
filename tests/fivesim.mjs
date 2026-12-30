@@ -31,6 +31,11 @@ test('purchase, check, finish and cancel use documented endpoints and headers',a
   assert.equal(call.init.method,'GET')
  }
 })
+test('purchase targets the selected delivery-rated operator',async()=>{
+ let url=''
+ await buyActivation({country:'usa',product:'tiktok',operator:'virtual51',maxPrice:.2},{key:'test-key-123',fetchImpl:async value=>{url=value;return reply(order)}})
+ assert.equal(url,'https://5sim.net/v1/user/buy/activation/usa/virtual51/tiktok')
+})
 
 test('profile reports balance without exposing credentials',async()=>{
  const profileData=await profile({key:'test-key-123',fetchImpl:async url=>{assert.equal(url,'https://5sim.net/v1/user/profile');return reply({id:1,email:'private@example.test',balance:12.5,frozen_balance:1,rating:96})}})

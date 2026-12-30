@@ -30,7 +30,7 @@ Set these in Vercel Project Settings or `.env.local` for local development:
 ## First live setup
 
 1. Fund the 5SIM account and put its API token in `FIVESIM_API_KEY`, then redeploy. Sign in at `/portal` with the Google account matching `ADMIN_EMAIL`.
-2. Open `/admin?section=rates`. Confirm the guest price feed currency (`USD` or `RUB`), the MMK exchange rate, and the profit rule. All 5SIM sell prices come from this live feed plus the configured markup. A purchase sends the quoted supplier price as `maxPrice`, so a more expensive operator is not bought silently.
+2. Open `/admin?section=rates`. Confirm the guest price feed currency (`USD` or `RUB`), the MMK exchange rate, and the profit rule. All 5SIM sell prices come from this live feed plus the configured markup. The feed prefers in-stock operators with at least 30% measured delivery and takes the cheapest reliable one. Purchases target that operator explicitly.
 3. Open `/admin?section=settings`. Enable **5SIM listings** and **Live number purchases**, leave the portal unpaused, and click **Check 5SIM connection**. Fix the key or account balance if the check fails.
 4. Configure at least one manual top-up method in `/admin?section=payments`. Add wallet funds through a verified deposit, or use Customers > Record transaction for an adjustment.
 5. Test a small order from `/portal`. Keep the Orders page open: the number appears first, then the SMS code appears automatically.
@@ -58,12 +58,14 @@ For a held `buying`/`review` order with no linked supplier order ID, an administ
 The server adapter is in [fivesim.mjs](<lib/fivesim.mjs>). It follows the official documentation:
 
 - `GET /v1/user/profile` — admin connection and balance check.
-- `GET /v1/user/buy/activation/{country}/any/{product}?maxPrice={quotedPrice}` — purchase the lowest-cost available operator under the quote cap.
+- `GET /v1/user/buy/activation/{country}/{operator}/{product}?maxPrice={quotedPrice}` — purchase the selected delivery-rated operator. `operator=any` with `maxPrice` remains the fallback when no operator is known.
 - `GET /v1/user/check/{id}` — poll status and SMS.
 - `GET /v1/user/cancel/{id}` — cancel before SMS.
 - `GET /v1/user/finish/{id}` — complete after SMS.
 
 Headers are `Authorization: Bearer <FIVESIM_API_KEY>` and `Accept: application/json`. Supplier responses are classified as definite rejection or ambiguous outcome; ambiguous purchase calls go to `review` instead of auto-refunding. SMS text is capped before storage. The guest price feed is public and cached in memory for 90 seconds per server instance.
+
+Operator selection ignores offers below 30% measured delivery when a reliable offer exists, so the lowest headline price cannot route a purchase to an operator with a near-zero success rate. If all measured rates are below that threshold, the best measured rate wins; if rates are omitted, the cheapest in-stock offer is used.
 
 See the official docs at <https://5sim.net/docs>.
 
