@@ -1,5 +1,6 @@
 import Inbox from '../Inbox'
-import {unread} from '../../lib/inbox.mjs'
+import LiveUpdates from '../LiveUpdates'
+import {inboxStatus} from '../../lib/inbox.mjs'
 import {Bell,LogOut} from 'lucide-react'
 import Payments from './Payments'
 import Drawer from '../Drawer'
@@ -26,7 +27,7 @@ export default async function Admin({searchParams}){
  if(!token)redirect('/portal?tab=signin')
  const sql=await database(),user=await current(sql,token)
  if(!user?.admin)redirect('/portal')
- const count=await unread(sql,user.id,true)
+ const {count,revision}=await inboxStatus(sql,user.id,true)
  const q=await searchParams
  const [section,label]=pages.find(x=>x[0]===q.section)||pages[0]
  const p=Math.max(1,Math.min(99999,parseInt(q.p)||1)),offset=(p-1)*10,search=String(q.search||'').trim().slice(0,100),pattern='%'+search+'%'
@@ -64,7 +65,7 @@ export default async function Admin({searchParams}){
   return <form action={update}>{base}<input type="hidden" name="id" value={row.id}/><input type="hidden" name="title" value={row.title||''}/>{op==='approve'&&<label><input type="checkbox" name="verified" required/> I verified the reference, sender and amount in the receiving account.</label>}<button className={danger?'danger':''} name="op" value={op}>{text}</button></form>
  }
  const cards=[['members','Customers',counts.members],['order','Orders',counts.orders],['deposit','Pending deposits',counts.pending],['ticket','Open tickets',counts.tickets]]
- return <div className="desk">
+ return <div className="desk"><LiveUpdates staff revision={revision}/>
  <aside><a className="logo" href="/admin"><MessagesSquare/>{cfg.brand}</a><small>WORKSPACE</small>
  <nav>{pages.map(([key,title,Icon])=><a key={key} aria-current={key===section?'page':undefined} href={'/admin?section='+key}><Icon size={17}/>{title}{key==='deposit'&&Number(counts.pending)>0&&<i>{counts.pending}</i>}</a>)}</nav>
  <a className="back" href="/portal">Customer portal <ArrowUpRight size={16}/></a></aside>
