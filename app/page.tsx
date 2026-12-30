@@ -1,10 +1,12 @@
 import {cookies} from 'next/headers'
+import {redirect} from 'next/navigation'
 import {randomUUID} from 'node:crypto'
 import {MessagesSquare,Wallet,LayoutGrid,ShoppingBag,LifeBuoy,Settings2,Moon,LogOut,ArrowUpRight} from 'lucide-react'
 import {connect} from '../lib/store.mjs'
 import {submit} from './actions'
 type Row=Record<string,any>
 export default async function Page({searchParams}:{searchParams:Promise<Record<string,string>>}){
+ if(process.env.VERCEL==='1') redirect('/catalog')
  const q=await searchParams,jar=await cookies(),en=jar.get('lang')?.value==='en'
  const t=(a:string,b:string)=>en?a:b
  const db=connect(),u=db.user(jar.get('sid')?.value||'') as Row|undefined

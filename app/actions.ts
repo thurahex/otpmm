@@ -3,6 +3,7 @@ import {cookies} from 'next/headers'
 import {redirect} from 'next/navigation'
 import {connect,digest} from '../lib/store.mjs'
 export async function submit(form:FormData){
+ if(process.env.VERCEL==='1') redirect('/catalog')
  const jar=await cookies(),data=Object.fromEntries(form),op=String(data.op)
  const tab=encodeURIComponent(String(data.tab||'home'))
  let url='/?tab='+tab
