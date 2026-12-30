@@ -1,4 +1,5 @@
 'use server'
+import {manage,resolveTransfer} from '../../lib/payments.mjs'
 import {rateConfig,internalTitle} from '../../lib/quotes.mjs'
 import {offer,preferences,settingChange} from '../../lib/directory.mjs'
 import {cookies,headers} from 'next/headers'
@@ -48,10 +49,12 @@ export async function update(form){
    await limit(sql,'user:'+uid,90)
    if(['ticket','deposit','saved','order'].includes(op)&&(!title||!/^[a-f0-9-]{36}$/.test(key)))throw Error()
    if(op==='ticket'||op==='saved'||op==='deposit'){
-    if(op==='deposit'&&(!cfg.payment||!valid||!/^[\w-]{5,40}$/.test(title)))throw Error()
+    if(op==='deposit'&&(!valid||!/^[\w-]{5,40}$/.test(title)))throw Error()
     const ref=op==='deposit'?'live:deposit:'+title.toLowerCase():op==='saved'?uid+':saved:'+title:request
-    await sql`INSERT INTO otpmm.activity(uid,kind,title,amount,state,request)
-     VALUES(${uid},${op},${title},${op==='deposit'?amount:0},${op==='ticket'?'open':op==='deposit'?'pending':'saved'},${ref})`
+    const transfer=op==='deposit'?{method:resolveTransfer(cfg,form,amount)}:null
+    const created=await sql`INSERT INTO otpmm.activity(uid,kind,title,amount,state,request,quote)
+     SELECT ${uid},${op},${title},${op==='deposit'?amount:0},${op==='ticket'?'open':op==='deposit'?'pending':'saved'},${ref},${JSON.stringify(transfer)}::jsonb FROM otpmm.settings WHERE id=1 AND options=${JSON.stringify(settings.options)}::jsonb RETURNING id`
+    if(!created.length)throw Error()
     next='/portal?tab='+({ticket:'support',deposit:'wallet',saved:'saved'}[op])+'&ok=1'
    }else if(op==='remove'){
     await sql`DELETE FROM otpmm.activity WHERE id=${id} AND uid=${uid} AND kind='saved'`
@@ -77,7 +80,10 @@ export async function update(form){
    }else if(!user.admin)throw Error()
    else{
     let command
-    if(['approve','reject','close'].includes(op)){
+    if(['saveMethod','removeMethod','paymentSwitch'].includes(op)){
+     const updated=manage(settings.options||{},form,randomUUID())
+     command=sql`UPDATE otpmm.settings SET options=${JSON.stringify(updated)}::jsonb WHERE id=1 AND options=${JSON.stringify(settings.options)}::jsonb RETURNING id`
+    }else if(['approve','reject','close'].includes(op)){
      if(op==='approve'&&!form.has('verified'))throw Error()
      const [kind,old,state]=({approve:['deposit','pending','approved'],refund:['order','simulated','refunded'],reject:['deposit','pending','rejected'],close:['ticket','open','closed']})[op]
      command=sql`WITH changed AS (UPDATE otpmm.activity SET state=${state} WHERE id=${id} AND kind=${kind} AND state=${old}

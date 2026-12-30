@@ -1,3 +1,4 @@
+import Payments from './Payments'
 import Drawer from '../Drawer'
 import {cookies} from 'next/headers'
 import {redirect} from 'next/navigation'
@@ -13,7 +14,7 @@ import './reports.css'
 import Price from './Price'
 import './admin.css'
 
-const pages=[['overview','Overview',LayoutDashboard],['reports','Reports',ChartColumn],['rates','All prices',Calculator],['deposit','Deposits',Wallet],['order','Orders',ShoppingBag],['ticket','Support',LifeBuoy],['members','Customers',Users],['catalog','Pricing',Library],['ledger','Ledger',BookOpen],['log','Audit log',History],['settings','Settings',Settings2]]
+const pages=[['overview','Overview',LayoutDashboard],['reports','Reports',ChartColumn],['rates','All prices',Calculator],['payments','Payments',Wallet],['deposit','Deposits',Wallet],['order','Orders',ShoppingBag],['ticket','Support',LifeBuoy],['members','Customers',Users],['catalog','Pricing',Library],['ledger','Ledger',BookOpen],['log','Audit log',History],['settings','Settings',Settings2]]
 const states={deposit:['pending','approved','rejected','adjusted'],order:['completed','refunded'],ticket:['open','closed'],members:['active','suspended'],catalog:['enabled','hidden']}
 const date=d=>new Date(d).toLocaleString('en-GB',{timeZone:'Asia/Yangon',month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit'})
 const num=n=>Number(n).toLocaleString('en-US')
@@ -47,7 +48,7 @@ export default async function Admin({searchParams}){
  }else if(section==='log'){
   headers=['Event','Staff','Target','Action','Time · MMT']
   rows=await sql`SELECT l.*,m.email FROM otpmm.log l JOIN otpmm.members m ON l.actor=m.id WHERE action ILIKE ${pattern} OR m.email ILIKE ${pattern} ORDER BY l.id DESC LIMIT 11 OFFSET ${offset}`
- }else if(!['settings','reports','rates'].includes(section)){
+ }else if(!['settings','reports','rates','payments'].includes(section)){
   rows=await sql`SELECT a.id,a.title,a.kind,a.amount,a.created,a.state,a.receipt,a.quote,m.email FROM otpmm.activity a JOIN otpmm.members m ON m.id=a.uid WHERE
   ((${section==='overview'} AND a.state IN ('pending','open')) OR a.kind=${section}) AND (${!status} OR a.state=${status}) AND
   (a.title ILIKE ${pattern} OR m.email ILIKE ${pattern} OR a.id::text=${search}) ORDER BY a.id DESC LIMIT 11 OFFSET ${offset}`
@@ -67,13 +68,13 @@ export default async function Admin({searchParams}){
  {q.error&&<div role="alert">Could not apply change. Check the values and current status.</div>}
  {q.ok&&<div className="success" role="status">Changes saved</div>}
  {section==='overview'&&<div className="metrics">{cards.map(([key,title,value])=><a key={key} href={'/admin?section='+key+(key==='deposit'?'&status=pending':key==='ticket'?'&status=open':'')}><small>{title}</small><strong>{num(value)}</strong><ArrowUpRight size={15}/></a>)}</div>}
- {section==='rates'?<Rates fx={cfg.fx} rules={cfg.rules}/>:section==='reports'?<Reports sql={sql} range={q.range}/>:section==='settings'?<form className="settingsBox" action={update}>{base}
+ {section==='payments'?<Payments cfg={cfg} base={base}/>:section==='rates'?<Rates fx={cfg.fx} rules={cfg.rules}/>:section==='reports'?<Reports sql={sql} range={q.range}/>:section==='settings'?<form className="settingsBox" action={update}>{base}
  <div className="settingCols"><section><h3>Storefront</h3>
  <label>Display name<input name="brand" required maxLength={32} defaultValue={cfg.brand}/></label>
  <label>Default country<input name="country" defaultValue={cfg.country}/></label>
  <label>Default selling price · MMK<input name="amount" type="number" min="1" max="1000000" required defaultValue={settings.price}/></label>
  <label>Announcement<textarea name="title" maxLength={500} defaultValue={settings.notice}/></label></section>
- <section><h3>Availability</h3><label>Public payment method, recipient and number<input name="payment" maxLength={180} defaultValue={cfg.payment||''} placeholder="Leave blank to pause transfers"/></label>{[['signup','Password registration'],['deposits','Manual top-ups'],['five','5SIM listings'],['ping','PingOTP listings'],['manual','Manual listings']].map(([key,name])=><label className="toggle" key={key}>{name}<input type="checkbox" name={key} defaultChecked={cfg[key]}/></label>)}
+ <section><h3>Availability</h3><a href="/admin?section=payments">Manage payment methods ↗</a>{[['signup','Password registration'],['deposits','Manual top-ups'],['five','5SIM listings'],['ping','PingOTP listings'],['manual','Manual listings']].map(([key,name])=><label className="toggle" key={key}>{name}<input type="checkbox" name={key} defaultChecked={cfg[key]}/></label>)}
  {!process.env.PING_API_KEY&&<small>PingOTP needs an API key.</small>}
  <label>Hide countries or platforms<textarea name="hidden" placeholder="Comma-separated names" defaultValue={cfg.hidden.join(', ')}/></label>
  </section></div><div className="foot"><small>Leave payment details blank until SMS is available.</small><button name="op" value="preferences">Save settings</button></div></form>:
@@ -103,7 +104,7 @@ export default async function Admin({searchParams}){
  {row.quote?.cost!=null&&<output><small>Cost {num(row.quote.cost)} MMK {row.quote.raw&&' · '+row.quote.raw+' '+row.quote.currency+' × '+row.quote.rate}</small><strong>{row.state==='refunded'?'Refunded · 0 profit':'Gross profit '+num(row.amount-row.quote.cost)+' MMK'}</strong></output>}
  {row.amount!=null&&<p>{num(row.amount)} MMK</p>}<p>{row.state}</p>
  {row.receipt&&!row.receipt.startsWith('pending:')&&<a href={'/portal/receipt?id='+row.id} target="_blank" rel="noreferrer">View private receipt ↗</a>}
- {row.state==='pending'&&<>{action('approve','Approve MMK')}{action('reject','Reject request',true)}</>}
+ {row.quote?.method&&<p>{row.quote.method.name} · {row.quote.method.recipient} · {row.quote.method.account}</p>}{row.state==='pending'&&<>{action('approve','Approve MMK')}{action('reject','Reject request',true)}</>}
  {section==='members'&&<><p>{customerInfo.volume} orders · {num(customerInfo.spent)} MMK volume · {customerInfo.tickets} open tickets</p><div className="row">{['order','deposit','ticket','ledger'].map(k=><a key={k} href={'/admin?section='+k+'&search='+encodeURIComponent(row.email)}>{k} ↗</a>)}</div>{row.state==='active'&&<form action={update}>{base}<input type="hidden" name="id" value={row.id}/><input type="hidden" name="key" value={randomUUID()}/>
  <label><input type="checkbox" name="verified" required/> I verified this balance change and any incoming transfer.</label><label>Wallet entry · MMK<select name="direction"><option value="deposit">Manual deposit</option><option value="credit">Credit</option><option value="debit">Debit</option></select></label>
  <input name="amount" type="number" min="1" max="1000000" placeholder="Amount" required/><input name="title" placeholder="Deposit reference or adjustment reason" required maxLength={200}/><button name="op" value="adjust">Record transaction</button></form>}

@@ -1,3 +1,4 @@
+import {methods} from '../../lib/payments.mjs'
 import Drawer from '../Drawer'
 import {customerTitle} from '../../lib/quotes.mjs'
 import {snapshot} from '../../lib/feed.mjs'
@@ -60,7 +61,7 @@ export default async function Portal({searchParams}){
  {q.error&&<p role="alert">{q.error==='order'?t('SMS orders are paused.','အော်ဒါများ ခေတ္တရပ်ထားပါသည်။'):q.error==='google'?t('Google sign-in failed. Please try again.','Google အကောင့်ဝင်၍ မရပါ။'):t('Request failed. Check your details or try again later.','မအောင်မြင်ပါ။ အချက်အလက်ကို စစ်ပြီး ပြန်ကြိုးစားပါ။')}</p>}
  {q.ok&&<p role="status">{t('Saved','သိမ်းပြီးပါပြီ')}</p>}
  {settings.notice&&<article>{settings.notice}</article>}
- {user&&<section className="balance row"><div><small>{user.email}</small><h2>{balance.toLocaleString()} {'MMK'}</h2></div><a href="/portal?tab=wallet">{t('Wallet','ငွေစာရင်း')} ↗</a></section>}
+ {user&&<section className="balance row"><div><small>{user.email}</small><h2>{balance.toLocaleString()} {'MMK'}</h2></div><a href="/portal?tab=wallet">{t('Top up','ငွေဖြည့်ရန်')} ↗</a></section>}
  {tab==='home'&&!user&&<div className="intro"><h1>{t('SMS services','SMS ဝန်ဆောင်မှုများ')}</h1>{cfg.signup&&<a href="/portal?tab=signup">{t('Create account','အကောင့်ဖွင့်ရန်')} ↗</a>}</div>}
  <p className="note">{t('SMS orders are paused. Please wait before sending money.','SMS အော်ဒါများ ခေတ္တရပ်ထားပါသည်။ ငွေမလွှဲသေးပါနှင့်။')}</p>
  {tab==='home'&&<Explorer en={en} member={!!user} settings={publicSettings(settings)} ping={!!process.env.PING_API_KEY}/>}
@@ -75,7 +76,10 @@ export default async function Portal({searchParams}){
  {tab==='terms'&&<article><h2>Terms · အသုံးပြုမှုစည်းကမ်း</h2><p>No impersonation, account abuse or fraud. Transfers require manual verification. SMS orders are paused. Contact Support about incorrect payments.</p><p>ငွေလွှဲမှုကို ဝန်ထမ်းမှ စစ်ဆေးပေးပါမည်။ ငွေလွှဲမှားပါက အကူအညီမှ ဆက်သွယ်ပါ။</p></article>}
  {user&&tab!=='home'&&menus.some(x=>x[0]===tab)&&<>
  <h2>{menus.find(x=>x[0]===tab)[1]}</h2>
- {tab==='wallet'&&cfg.deposits&&cfg.payment&&<article><h3>{t('Manual transfer · MMK','ငွေလွှဲရန်')}</h3><p>{cfg.payment}</p><p>{t('Submit an existing transfer for staff verification.','လွှဲပြီးသားငွေကို စစ်ဆေးရန် တင်ပါ။')}</p><form className="line" action={update}>{base}{hidden('key',randomUUID())}<input type="number" min="1" max="1000000" name="amount" placeholder={t('Amount · MMK','ပမာဏ · ကျပ်')} required/><input name="title" placeholder="Transaction ID" pattern="[A-Za-z0-9_-]{5,40}" required/>{btn('deposit',t('Request review','စစ်ဆေးရန် တင်ပါ'))}</form></article>}
+ {tab==='wallet'&&<section><h3>{t('Top up · MMK','ငွေဖြည့်ရန်')}</h3>
+ {cfg.deposits&&methods(cfg).some(m=>m.enabled)?methods(cfg).filter(m=>m.enabled).map(m=><article key={m.id}><details><summary style={{cursor:'pointer'}}><strong>{m.name}</strong> · {m.min.toLocaleString()} – {m.max.toLocaleString()} MMK</summary>
+ <p>{m.recipient} · {m.account}</p><p>{m.note}</p><p>{t('Submit an existing transfer for manual review.','လွှဲပြီးသားငွေကို စစ်ဆေးရန် တင်ပါ။')}</p>
+ <form className="line" action={update}>{base}{hidden('key',randomUUID())}{hidden('version',m.version)}<input name="amount" type="number" min={m.min} max={m.max} placeholder="MMK" required/><input name="title" placeholder="Transaction ID" pattern={"[A-Za-z0-9_\\-]{5,40}"} required/>{btn('deposit',t('Request review','စစ်ဆေးရန် တင်ပါ'))}</form></details></article>):<p>{t('No active payment methods.','ငွေဖြည့်နည်း မရှိသေးပါ။')} <a href="/portal?tab=support">Support ↗</a></p>}</section>}
  {tab==='support'&&<article><form action={update}>{base}{hidden('key',randomUUID())}<textarea maxLength={500} name="title" placeholder={t('Describe your issue. Never share passwords or codes.','အခက်အခဲကို ရေးပါ။ စကားဝှက်နှင့် ကုဒ်များ မပို့ပါနှင့်။')} required/>{btn('ticket',t('Open ticket','အကူအညီ တောင်းရန်'))}</form></article>}
 
  {!rows.length&&<article>{t('No activity yet','မှတ်တမ်း မရှိသေးပါ')}<a href="/portal">{t('Explore services','ဝန်ဆောင်မှုများ ရှာရန်')} ↗</a></article>}
