@@ -81,7 +81,7 @@ The existing test coverage does not replace a real Neon transaction test. Before
 ## Security notes
 
 - Never put `FIVESIM_API_KEY` or `DATABASE_URL` in `NEXT_PUBLIC_*` variables or client code.
-- Live orders require the exact current server quote; stale form prices are rejected before any wallet debit.
+- Live orders revalidate the current server quote at checkout and charge that fresh server price. The browser-submitted price is never trusted. If the wallet balance is insufficient for the current quote, checkout is rejected before any wallet debit.
 - Each order request uses a UUID-backed unique request key and an atomic wallet debit, preventing duplicate purchases and duplicate refunds on retries.
 - Sessions are opaque, hashed in the database, and expire after 24 hours. Password accounts are unverified and never administrators.
 - Customer and admin order access is scoped by user id. The public order-update endpoint returns only a revision, not phone numbers or SMS content.

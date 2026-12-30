@@ -75,7 +75,6 @@ export default async function Portal({searchParams}){
   ORDERS_DISABLED:['Number purchases are currently disabled.','နံပါတ်ဝယ်ယူမှုကို ခေတ္တပိတ်ထားသည်။'],
   NO_SUPPLIER:['Number purchases are temporarily unavailable.','နံပါတ်ဝယ်ယူမှု ခေတ္တ မရနိုင်ပါ။'],
   UNAVAILABLE:['This number is unavailable right now. Your wallet was not charged.','ဤနံပါတ် ယခု မရနိုင်ပါ။ ပိုက်ဆံအိတ်မှ နှုတ်မထားပါ။'],
-  PRICE_CHANGED:['The price changed before checkout. Refresh and try again; your wallet was not charged.','ဈေးနှုန်းပြောင်းသွားပါသည်။ ပြန်လန်းပြီး ထပ်စမ်းပါ။ ပိုက်ဆံအိတ်မှ နှုတ်မထားပါ။'],
   INSUFFICIENT_FUNDS:['Not enough wallet balance. Top up first.','ပိုက်ဆံအိတ်လက်ကျန် မလုံလောက်ပါ။ ငွေအရင်ဖြည့်ပါ။'],
   NO_NUMBERS:['No numbers are available for this service right now. Your wallet was not charged.','ဤဝန်ဆောင်မှုအတွက် နံပါတ် မရနိုင်သေးပါ။ ပိုက်ဆံအိတ်မှ နှုတ်မထားပါ။'],
   SUPPLIER_BALANCE:['Number purchases are temporarily unavailable. Your wallet was not charged.','နံပါတ်ဝယ်ယူမှု ခေတ္တ မရနိုင်ပါ။ ပိုက်ဆံအိတ်မှ နှုတ်မထားပါ။'],

@@ -69,7 +69,6 @@ export async function update(form){
     let quote
     try{quote=await snapshot(title,settings)}catch{fail('UNAVAILABLE')}
     if(!quote?.visible||!quote.code||!quote.raw)fail('UNAVAILABLE')
-    if(amount!==quote.price)fail('PRICE_CHANGED')
     const requestId='live:order:'+key
     const [,createdRows]=await sql.transaction([
      sql`SELECT pg_advisory_xact_lock(2345,${uid}::int)`,
@@ -100,7 +99,7 @@ export async function update(form){
       if(!live.orders)fail('ORDERS_DISABLED')
       const [wallet]=await sql`SELECT coalesce(sum(amount),0) AS balance FROM otpmm.entries WHERE uid=${uid}`
       if(Number(wallet?.balance||0)<quote.price)fail('INSUFFICIENT_FUNDS')
-      fail('PRICE_CHANGED')
+      fail('UNAVAILABLE')
      }
     }else{
      let raw
