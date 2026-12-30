@@ -1,4 +1,5 @@
 'use server'
+import {checkCharge} from '../../lib/charge.mjs'
 import {after} from 'next/server'
 import {notifyDeposit} from '../../lib/deposit-mail.mjs'
 import {revalidatePath} from 'next/cache'
@@ -72,11 +73,15 @@ export async function update(form){
     let quote
     try{quote=await snapshot(title,settings,operator)}catch{fail('UNAVAILABLE')}
     if(!quote?.visible||!quote.code||!quote.raw)fail('UNAVAILABLE')
+    const chargeError=checkCharge(amount,quote.price)
+    if(chargeError)fail(chargeError)
     const requestId='live:order:'+key
     const [,createdRows]=await sql.transaction([
      sql`SELECT pg_advisory_xact_lock(2345,${uid}::int)`,
      sql`WITH gate AS (
-      SELECT 1 AS ok FROM otpmm.settings WHERE id=1 AND options=${JSON.stringify(settings.options)}::jsonb
+      SELECT 1 AS ok FROM otpmm.settings WHERE id=1 AND EXISTS(
+       SELECT 1 FROM otpmm.sessions s JOIN otpmm.members m ON m.id=s.uid WHERE s.token=${hash(token)} AND s.uid=${uid} AND s.expires>now() AND m.active
+      ) AND options=${JSON.stringify(settings.options)}::jsonb
       AND NOT coalesce((options->>'paused')::boolean,false) AND coalesce((options->>'orders')::boolean,true)
      ),existing AS (SELECT id FROM otpmm.activity WHERE request=${requestId}),
      funds AS (SELECT 1 AS ok WHERE (SELECT coalesce(sum(amount),0) FROM otpmm.entries WHERE uid=${uid})>=${quote.price}),
@@ -93,7 +98,7 @@ export async function update(form){
     ])
     const created=createdRows?.[0]
     if(!created){
-     const [existing]=await sql`SELECT id FROM otpmm.activity WHERE request=${requestId} AND kind='order'`
+     const [existing]=await sql`SELECT id FROM otpmm.activity WHERE request=${requestId} AND uid=${uid} AND kind='order'`
      if(existing){next='/portal?tab=orders&ok=1&order='+existing.id}
      else{
       const [latest]=await sql`SELECT options FROM otpmm.settings WHERE id=1`
@@ -101,14 +106,14 @@ export async function update(form){
       if(live.paused)fail('PAUSED')
       if(!live.orders)fail('ORDERS_DISABLED')
       const [wallet]=await sql`SELECT coalesce(sum(amount),0) AS balance FROM otpmm.entries WHERE uid=${uid}`
-      if(Number(wallet?.balance||0)<quote.price)fail('INSUFFICIENT_FUNDS')
+      if(checkCharge(amount,quote.price,Number(wallet?.balance||0)))fail('INSUFFICIENT_FUNDS')
       fail('UNAVAILABLE')
      }
     }else{
      let raw
      try{raw=await buyActivation({country:quote.code,product,operator:quote.operator||'any',maxPrice:quote.raw})}
      catch(error){
-      console.error('5sim purchase failed',{code:error?.code||'unknown',status:error?.status||0,message:String(error?.message||'').slice(0,200)})
+      console.error('5sim purchase failed',{code:error?.code||'unknown',status:error?.status||0})
       if(error?.ambiguous){
        try{
         await sql`UPDATE otpmm.activity SET state='review',provider_status=${('purchase_unknown:'+String(error?.code||'error')).slice(0,120)},last_checked=now(),

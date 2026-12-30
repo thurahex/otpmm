@@ -1,3 +1,4 @@
+import Finance from './Finance'
 import {hash} from '../../lib/cloud.mjs'
 import './manager.css'
 import Inbox from '../Inbox'
@@ -46,7 +47,7 @@ export default async function Admin({searchParams}){
  const [settings]=await sql`SELECT * FROM otpmm.settings WHERE id=1`
  const cfg=preferences(settings.options)
  const hasSupplierKey=supplierReady()
- const customerInfo=section==='members'&&q.view?(await sql`SELECT count(*) FILTER(WHERE kind='order') volume,count(*) FILTER(WHERE kind='ticket' AND state='open') tickets,coalesce(sum(amount) FILTER(WHERE kind='order' AND state='completed'),0) spent FROM otpmm.activity WHERE uid=${Number(q.view)||0}`)[0]:null
+ const customerInfo=section==='members'&&q.view?(await sql`SELECT count(*) FILTER(WHERE kind='order') volume,count(*) FILTER(WHERE kind='ticket' AND state='open') tickets,coalesce(sum(amount) FILTER(WHERE kind='order' AND state IN ('received','completed')),0) spent FROM otpmm.activity WHERE uid=${Number(q.view)||0}`)[0]:null
  const [counts]=await sql`SELECT (SELECT count(*) FROM otpmm.members) members,count(*) FILTER(WHERE kind='order') AS orders,count(*) FILTER(WHERE state='pending') AS pending,count(*) FILTER(WHERE state='open') AS tickets FROM otpmm.activity`
  let rows=[],headers=['Reference','Customer','MMK','Status','Time · MMT'],thread=[]
  if(section==='members'){
@@ -83,6 +84,7 @@ export default async function Admin({searchParams}){
  {group.length>2&&<div className="subTabs">{group.slice(1).map(k=><a key={k} aria-current={k===section?'page':undefined} href={'/admin?section='+k}>{({rates:'Price manager',catalog:'Custom rules',payments:'Methods',overview:'Summary',settings:'General'})[k]||pages.find(p=>p[0]===k)[1]}</a>)}</div>}
  {q.error&&<div role="alert">{q.error==='batch'?'No changes saved. Refresh prices and check source availability, hidden countries and price limits.':q.error==='supplierCheck'?'Supplier check failed. Check the API key, account status and connection.':'Could not apply change. Check the values and current status.'}</div>}
  {q.ok&&<div className="success" role="status">Changes saved</div>}
+ {section==='overview'&&<Finance sql={sql} cfg={cfg}/>}
  {section==='overview'&&<div className="metrics">{cards.map(([key,title,value])=><a key={key} href={'/admin?section='+key+(key==='deposit'?'&status=pending':key==='ticket'?'&status=open':'')}><small>{title}</small><strong>{num(value)}</strong><ArrowUpRight size={15}/></a>)}</div>}
  {section==='inbox'?<Inbox sql={sql} uid={user.id} staff base={base} page={p}/>:section==='payments'?<Payments cfg={cfg} pending={counts.pending} base={base}/>:section==='rates'?<Rates key={hash(JSON.stringify(settings.options))} revision={hash(JSON.stringify(settings.options))} fx={cfg.fx} rules={cfg.rules} edits={cfg.edits||{}} hidden={cfg.hidden} five={cfg.five}/>:section==='reports'?<Reports sql={sql} range={q.range}/>:section==='settings'?<form className="settingsBox" action={update}>{base}
  <div className="settingCols"><section><h3>Storefront</h3>

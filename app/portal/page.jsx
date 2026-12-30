@@ -87,6 +87,7 @@ export default async function Portal({searchParams}){
   RECEIPT_FAILED:['Receipt upload failed. Check your wallet before retrying.','ပြေစာတင်၍ မရပါ။ ထပ်မတင်မီ ငွေစာရင်းကို စစ်ဆေးပါ။'],
   NO_SUPPLIER:['Number purchases are temporarily unavailable.','နံပါတ်ဝယ်ယူမှု ခေတ္တ မရနိုင်ပါ။'],
   UNAVAILABLE:['This number is unavailable right now. Your wallet was not charged.','ဤနံပါတ် ယခု မရနိုင်ပါ။ ပိုက်ဆံအိတ်မှ နှုတ်မထားပါ။'],
+  PRICE_CHANGED:['Price changed. Review the latest price before trying again. Your wallet was not charged.','ဈေးနှုန်း ပြောင်းလဲသွားပါသည်။ နောက်ဆုံးဈေးနှုန်းကို ပြန်စစ်ပါ။ ငွေမဖြတ်ထားပါ။'],
   INSUFFICIENT_FUNDS:['Not enough wallet balance. Top up first.','ပိုက်ဆံအိတ်လက်ကျန် မလုံလောက်ပါ။ ငွေအရင်ဖြည့်ပါ။'],
   NO_NUMBERS:['No numbers are available for this service right now. Your wallet was not charged.','ဤဝန်ဆောင်မှုအတွက် နံပါတ် မရနိုင်သေးပါ။ ပိုက်ဆံအိတ်မှ နှုတ်မထားပါ။'],
   SUPPLIER_BALANCE:['Number purchases are temporarily unavailable. Your wallet was not charged.','နံပါတ်ဝယ်ယူမှု ခေတ္တ မရနိုင်ပါ။ ပိုက်ဆံအိတ်မှ နှုတ်မထားပါ။'],
@@ -111,7 +112,7 @@ export default async function Portal({searchParams}){
  <main className="wrap">
  {user&&<nav>{menus.filter(([id])=>id!=='inbox'&&(id!=='admin'||user.admin)).map(([id,label,Icon])=><a key={id} href={id==='admin'?'/admin':'/portal?tab='+id} aria-current={tab===id?'page':undefined}><Icon size={17}/>{label}</a>)}</nav>}
  {failed&&<p role="alert">{t('Database unavailable. Please retry shortly.','ဒေတာဘေ့စ် ချိတ်ဆက်၍ မရသေးပါ။ ခဏနေ ပြန်ကြိုးစားပါ။')} <a href="/catalog">Catalog</a></p>}
- {q.error&&String(q.error)!=='PRICE_CHANGED'&&<p role="alert">{errorText(String(q.error))}</p>}
+ {q.error&&<p role="alert">{errorText(String(q.error))}</p>}
  {q.ok&&<p role="status">{tab==='orders'?(q.placed?t('Order placed. Keep this page open for live SMS updates.','အော်ဒါ တင်ပြီးပါပြီ။ SMS အလိုအလျောက် ပြရန် စာမျက်နှာကို ဖွင့်ထားပါ။'):t('Order updated.','အော်ဒါ အပ်ဒိတ်ဖြစ်ပြီး')):t('Saved','သိမ်းပြီးပါပြီ')}</p>}
  {user&&tab==='inbox'&&<Inbox sql={sql} uid={user.id} base={base} page={page}/>}
  {cfg.paused&&<p role="alert">{t('Maintenance in progress. Support is available.','ပြုပြင်နေပါသည်။ အကူအညီ ရယူနိုင်ပါသည်။')}</p>}

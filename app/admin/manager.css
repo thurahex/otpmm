@@ -26,3 +26,11 @@
  .desk .batchLine,.batchLine form{gap:5px;margin:0}
  .desk .batchLine :is(button,input,select){font-size:12px;padding:6px}
 }
+
+.desk main:has(.financeStrip){overflow:auto}
+.desk main:has(.financeStrip)>.tableBox{min-height:260px}
+.financeStrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:13px;overflow:hidden;flex:none}
+.financeStrip>div{display:grid;gap:3px;padding:10px 14px;background:var(--card);align-content:start}
+.financeStrip strong{font-size:clamp(15px,1.5vw,20px)}
+.financeStrip a{font-size:12px}
+@media(max-width:850px){.financeStrip{grid-template-columns:1fr 1fr}.financeStrip>div{padding:8px 10px}}

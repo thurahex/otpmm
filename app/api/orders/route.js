@@ -4,7 +4,8 @@ import {orderStatus,syncDueOrders} from '../../../lib/orders.mjs'
 
 export const maxDuration=30
 
-export async function GET(){
+export async function GET(request){
+ if(request.headers.get('sec-fetch-site')==='cross-site')return new Response(null,{status:403})
  const token=(await cookies()).get('otp_session')?.value
  if(!token)return Response.json({error:'unauthorized'},{status:401,headers:{'Cache-Control':'private, no-store'}})
  try{
