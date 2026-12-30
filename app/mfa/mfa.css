@@ -14,6 +14,17 @@
 .mfaKeyBox small{display:block;margin-bottom:4px;font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase}
 .mfaSecret{display:block;color:var(--ink);font:700 19px/1.6 Consolas,"Courier New",monospace;letter-spacing:2px;overflow-wrap:anywhere}
 .mfaLink{display:inline-flex;margin:2px 0 14px;font-size:13px}
+.mfaSetup{display:grid;grid-template-columns:190px minmax(0,1fr);gap:18px;align-items:center;margin:0 0 16px}
+.mfaQrBox{display:grid;justify-items:center;gap:8px;padding:10px;border:1px solid var(--line);border-radius:15px;background:white}
+.mfaQr{width:100%;max-width:180px;overflow:hidden;border-radius:8px;background:white;line-height:0}
+.mfaQr svg{display:block;width:100%;height:auto}
+.mfaQrBox small{padding:0 4px;text-align:center;color:#345b55;font-size:11px;font-weight:650;line-height:1.4}
+.mfaSetupInfo{display:grid;gap:9px;min-width:0}
+.mfaSetupInfo h2{margin:0;color:var(--ink);font-size:15px;letter-spacing:-.1px}
+.mfaSetupInfo ol{margin:0;padding-left:18px;color:var(--soft);font-size:12.5px;line-height:1.6}
+.mfaSetupInfo .mfaKeyBox{margin:0;padding:11px 12px}
+.mfaSetupInfo .mfaSecret{font-size:15px;letter-spacing:1.4px}
+.mfaSetupInfo .mfaLink{margin:0}
 .mfaRecovery{margin:16px 0 18px;padding:15px 16px;border:1px solid #f0d59c;border-radius:14px;background:#fff8e8;color:#6d4b0e}
 .mfaRecoveryHead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
 .mfaRecoveryHead strong{display:block;font-size:13.5px}
@@ -33,4 +44,5 @@
 .mfaFooter form{margin:0}
 .mfaCancel{border:0;background:transparent;color:var(--soft);font-size:12.5px;min-height:36px;padding:5px 8px;text-decoration:underline}
 .mfaFooter small{font-size:11.5px;line-height:1.55}
+@media(max-width:560px){.mfaSetup{grid-template-columns:1fr}.mfaQrBox{width:100%;max-width:240px;justify-self:center}.mfaQr{max-width:200px}.mfaSetupInfo{justify-items:stretch}.mfaSetupInfo .mfaLink{justify-self:start}}
 @media(max-width:520px){.mfaWrap{padding:16px 10px}.mfaCard{border-radius:20px}.mfaRecoveryHead{flex-direction:column}.mfaCodes{grid-template-columns:1fr 1fr}.mfaCodeInput{letter-spacing:6px!important}}

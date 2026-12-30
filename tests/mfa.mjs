@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import QRCode from 'qrcode'
 import {base32Encode,generateSecret,provisioningUri,totpCode,verifyTotp} from '../lib/totp.mjs'
 import {current} from '../lib/cloud.mjs'
 
@@ -23,6 +24,13 @@ test('generated secrets are valid and provisioning URIs are scoped',()=>{
  assert.match(uri,/^otpauth:\/\/totp\/otpmm%3Aowner%40example\.test\?/)
  assert.match(uri,/issuer=otpmm/)
  assert.match(uri,/algorithm=SHA1/)
+})
+
+test('the provisioning URI renders as a scannable SVG QR code',async()=>{
+ const uri=provisioningUri({secret:generateSecret(),email:'owner@example.test'})
+ const svg=await QRCode.toString(uri,{type:'svg',errorCorrectionLevel:'M',margin:1,width:220})
+ assert.match(svg,/^<svg[^>]+viewBox=/)
+ assert.match(svg,/<path/)
 })
 
 test('administrator sessions require the MFA flag in addition to the admin identity',async()=>{

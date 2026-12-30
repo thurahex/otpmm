@@ -1,6 +1,7 @@
 import {cookies} from 'next/headers'
 import {redirect} from 'next/navigation'
 import {ShieldCheck,KeyRound,Smartphone} from 'lucide-react'
+import QRCode from 'qrcode'
 import {database} from '../../lib/cloud.mjs'
 import {getMfaChallenge} from '../../lib/mfa.mjs'
 import {formatSecret,provisioningUri} from '../../lib/totp.mjs'
@@ -24,6 +25,7 @@ export default async function MfaPage({searchParams}){
  const setup=challenge.mode==='setup'
  const error=ERRORS[String(q.error||'')]
  const uri=setup?provisioningUri({secret:challenge.secret,email:challenge.email}):''
+ const qr=setup?await QRCode.toString(uri,{type:'svg',errorCorrectionLevel:'M',margin:1,width:220,color:{dark:'#102a24',light:'#ffffff'}}):''
  return <div className="mfaWrap">
   <main className="mfaCard">
    <div className="mfaBrand"><span><ShieldCheck size={22}/></span>OTPmm Security</div>
@@ -33,9 +35,16 @@ export default async function MfaPage({searchParams}){
    </div>
    {error&&<p role="alert" className="mfaAlert">{t(error[0],error[1])}</p>}
    {setup?<>
-    <p className="mfaLead">{t('Administrator access needs an authenticator app. Add this key to Google Authenticator, 1Password, Authy or another TOTP app, then enter the six-digit code it shows.','အက်ဒမင်အသုံးပြုခွင့်အတွက် authenticator app လိုအပ်ပါသည်။ Google Authenticator၊ 1Password၊ Authy သို့မဟုတ် အခြား TOTP app တွင် ဤသော့ကိုထည့်ပြီး ပြသသော ဂဏန်းခြောက်လုံးကုဒ်ကို ထည့်ပါ။')}</p>
-    <div className="mfaKeyBox"><div><small>{t('Setup key','စတင်ရန်သော့')}</small><code className="mfaSecret">{formatSecret(challenge.secret)}</code></div><Copy text={challenge.secret} label={t('Copy key','သော့ကူးရန်')}/></div>
-    <a className="mfaLink" href={uri}>{t('Open in authenticator app','Authenticator app တွင် ဖွင့်ရန်')} ↗</a>
+    <p className="mfaLead">{t('Scan this QR code with Google Authenticator, then enter the six-digit code it shows. You can also add the setup key manually.','ဤ QR ကုဒ်ကို Google Authenticator ဖြင့် စကင်ဖတ်ပြီး ပြသသော ဂဏန်းခြောက်လုံးကုဒ်ကို ထည့်ပါ။ စတင်ရန်သော့ကိုလည်း ကိုယ်တိုင်ထည့်နိုင်သည်။')}</p>
+    <div className="mfaSetup">
+     <div className="mfaQrBox"><div className="mfaQr" role="img" aria-label={t('QR code for Google Authenticator','Google Authenticator အတွက် QR ကုဒ်')} dangerouslySetInnerHTML={{__html:qr}}/><small>{t('Scan with Google Authenticator','Google Authenticator ဖြင့် စကင်ဖတ်ပါ')}</small></div>
+     <div className="mfaSetupInfo">
+      <h2>{t('Open Google Authenticator','Google Authenticator ကို ဖွင့်ပါ')}</h2>
+      <ol><li>{t('Tap + and choose “Scan a QR code”.','+ ကိုနှိပ်ပြီး “Scan a QR code” ကို ရွေးပါ။')}</li><li>{t('Point the camera at the QR code.','ကင်မရာကို QR ကုဒ်ပေါ် ချိန်ပါ။')}</li><li>{t('Enter the six-digit code below.','အောက်တွင် ဂဏန်းခြောက်လုံးကုဒ်ကို ထည့်ပါ။')}</li></ol>
+      <div className="mfaKeyBox"><div><small>{t('Manual setup key','ကိုယ်တိုင်ထည့်ရန် သော့')}</small><code className="mfaSecret">{formatSecret(challenge.secret)}</code></div><Copy text={challenge.secret} label={t('Copy key','သော့ကူးရန်')}/></div>
+      <a className="mfaLink" href={uri}>{t('On this phone? Open in authenticator app','ဤဖုန်းတွင်လား? Authenticator app တွင် ဖွင့်ရန်')} ↗</a>
+     </div>
+    </div>
     <div className="mfaRecovery"><div className="mfaRecoveryHead"><div><strong>{t('Recovery codes','ပြန်လည်ဝင်ရောက်ရန်ကုဒ်များ')}</strong><small>{t('Save these now. Each code works once if you lose your authenticator.','ယခု သိမ်းထားပါ။ Authenticator ပျောက်သွားပါက ကုဒ်တစ်ခုစီကို တစ်ကြိမ်သုံးနိုင်သည်။')}</small></div><Copy text={challenge.recovery.join('\n')} label={t('Copy recovery codes','ကုဒ်များကူးရန်')}/></div><div className="mfaCodes">{challenge.recovery.map(code=><code key={code}>{code}</code>)}</div></div>
    </>:<p className="mfaLead">{t('Enter the six-digit code from your authenticator app to finish signing in as administrator.','အက်ဒမင်အဖြစ် ဝင်ရောက်ရန် သင့် authenticator app မှ ဂဏန်းခြောက်လုံးကုဒ်ကို ထည့်ပါ။')}</p>}
    <form action={verifyMfa} className="mfaForm">

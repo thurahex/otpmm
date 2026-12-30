@@ -100,5 +100,5 @@ The existing test coverage does not replace a real Neon transaction test. Before
 
 - Open `/portal?tab=security` while signed in to change a password or review security status. Administrators also get an **Account security** link from `/admin`.
 - TOTP codes are six digits, rotate every 30 seconds, accept one adjacent step of clock drift, and cannot be replayed after a successful login.
-- Setup shows the Base32 key, a direct `otpauth://` link and eight single-use recovery codes. Recovery codes are stored only as SHA-256 hashes after setup. Use the recovery-code form on `/mfa` if the authenticator is lost.
+- Setup shows a scannable QR code for Google Authenticator, a manual Base32 key, a direct `otpauth://` link and eight single-use recovery codes. Recovery codes are stored only as SHA-256 hashes after setup. Use the recovery-code form on `/mfa` if the authenticator is lost.
 - MFA challenges expire after 10 minutes and are rate limited. Admin sessions expire after 24 hours.
