@@ -1,6 +1,5 @@
 import Inbox from '../Inbox'
-import LiveUpdates from '../LiveUpdates'
-import {inboxStatus} from '../../lib/inbox.mjs'
+import {unread} from '../../lib/inbox.mjs'
 import {Bell} from 'lucide-react'
 import {methods} from '../../lib/payments.mjs'
 import Drawer from '../Drawer'
@@ -21,7 +20,7 @@ import './market.css'
 export default async function Portal({searchParams}){
  const q=await searchParams,jar=await cookies(),en=jar.get('lang')?.value==='en'
  const t=(a,b)=>en?a:b,token=jar.get('otp_session')?.value
- let count=0,revision,sql,user,failed=false,settings={price:500},balance=0,rows=[],messages=[],members=[],ledger=[],stats={},logs=[]
+ let count=0,sql,user,failed=false,settings={price:500},balance=0,rows=[],messages=[],members=[],ledger=[],stats={},logs=[]
  const menus=[['home',t('Explore','ရှာရန်'),LayoutGrid],['saved',t('Saved','သိမ်းထားသည်'),Bookmark],['orders',t('Orders','အော်ဒါ'),ShoppingBag],['wallet',t('Wallet','ငွေစာရင်း'),Wallet],['inbox',t('Notifications','အသိပေးချက်'),Bell],['support',t('Support','အကူအညီ'),LifeBuoy],['admin',t('Admin','စီမံရန်'),Settings2]]
  const requested=String(q.tab||'home'),page=Math.min(10000,Math.max(1,parseInt(q.p)||1)),offset=(page-1)*20
  let tab=['signin','signup','privacy','terms'].includes(requested)?requested:'home'
@@ -33,7 +32,7 @@ export default async function Portal({searchParams}){
    if(user){
     if(!['terms','privacy'].includes(tab))tab=menus.some(([key])=>key===requested&&(key!=='admin'||user.admin))?requested:'home'
     const [info]=await sql`SELECT price,notice,options,(SELECT coalesce(sum(amount),0) FROM otpmm.entries WHERE uid=${user.id}) AS balance FROM otpmm.settings WHERE id=1`
-    ;({count,revision}=await inboxStatus(sql,user.id,false))
+    count=await unread(sql,user.id,false)
     settings=info;balance=Number(info.balance)
     if(['wallet','orders','saved','support'].includes(tab)){
      const kind={wallet:'deposit',orders:'order',saved:'saved',support:'ticket'}[tab]
@@ -58,7 +57,7 @@ export default async function Portal({searchParams}){
  const status={adjusted:'ပြင်ဆင်ပြီး',open:'ဖွင့်ထားသည်',closed:'ပိတ်ပြီး',pending:'စစ်ဆေးဆဲ',approved:'အတည်ပြုပြီး',rejected:'ငြင်းပယ်ပြီး',simulated:'စမ်းသပ်ပြီး',refunded:'ပြန်အမ်းပြီး',saved:'သိမ်းထားသည်'}
  if(tab==='signup'&&!cfg.signup)tab='signin'
  const signup=tab==='signup'
- return <div className="portal">{user&&<LiveUpdates revision={revision}/>}<header><div className="wrap row"><Drawer label={t('Menu','မီနူး')} closeLabel={t('Close menu','ပိတ်ရန်')}>{user?<nav>{menus.filter(([id])=>id!=='inbox'&&(id!=='admin'||user.admin)).map(([id,label,Icon])=><a key={id} href={id==='admin'?'/admin':'/portal?tab='+id} aria-current={tab===id?'page':undefined}><Icon size={17}/>{label}</a>)}</nav>:<nav><a href="/portal">{t('Explore','ရှာရန်')}</a><a href="/portal?tab=signin">{t('Sign in','အကောင့်ဝင်ရန်')}</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>}<form className="menuPreferences" action={update}>{base}<button name="op" value="theme"><Moon size={18}/>{t('Light / dark mode','အလင်း / အမှောင်')}</button>{user&&<button name="op" value="out"><LogOut size={18}/>{t('Sign out','အကောင့်ထွက်ရန်')}</button>}</form></Drawer><a className="brand" href="/portal"><MessagesSquare/>{cfg.brand}</a>
+ return <div className="portal"><header><div className="wrap row"><Drawer label={t('Menu','မီနူး')} closeLabel={t('Close menu','ပိတ်ရန်')}>{user?<nav>{menus.filter(([id])=>id!=='inbox'&&(id!=='admin'||user.admin)).map(([id,label,Icon])=><a key={id} href={id==='admin'?'/admin':'/portal?tab='+id} aria-current={tab===id?'page':undefined}><Icon size={17}/>{label}</a>)}</nav>:<nav><a href="/portal">{t('Explore','ရှာရန်')}</a><a href="/portal?tab=signin">{t('Sign in','အကောင့်ဝင်ရန်')}</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>}<form className="menuPreferences" action={update}>{base}<button name="op" value="theme"><Moon size={18}/>{t('Light / dark mode','အလင်း / အမှောင်')}</button>{user&&<button name="op" value="out"><LogOut size={18}/>{t('Sign out','အကောင့်ထွက်ရန်')}</button>}</form></Drawer><a className="brand" href="/portal"><MessagesSquare/>{cfg.brand}</a>
  <div className="actions">{action('lang',en?'မြန်မာ':'EN')}{action('theme',<Moon size={17} aria-label="Theme"/>)}{user&&<a className="inboxBell" href="/portal?tab=inbox" aria-label={'Notifications, '+count+' unread'} title="Notifications"><Bell size={20}/>{count>0&&<span>{count>99?'99+':count}</span>}</a>}{user?action('out',<LogOut size={18} aria-label="Sign out"/>):<a className="primary" href="/portal?tab=signin">{t('Sign in','အကောင့်ဝင်ရန်')}</a>}</div></div></header>
  <main className="wrap">
  {user&&<nav>{menus.filter(([id])=>id!=='inbox'&&(id!=='admin'||user.admin)).map(([id,label,Icon])=><a key={id} href={id==='admin'?'/admin':'/portal?tab='+id} aria-current={tab===id?'page':undefined}><Icon size={17}/>{label}</a>)}</nav>}
