@@ -66,8 +66,9 @@ export async function update(form){
     if(!supplierConfigured())fail('NO_SUPPLIER')
     const parts=title.split(' · '),product=parts[2]
     if(!title.startsWith('5SIM · ')||parts.length!==3||!product)fail('UNAVAILABLE')
+    const operator=String(form.get('operator')||'').trim()
     let quote
-    try{quote=await snapshot(title,settings)}catch{fail('UNAVAILABLE')}
+    try{quote=await snapshot(title,settings,operator)}catch{fail('UNAVAILABLE')}
     if(!quote?.visible||!quote.code||!quote.raw)fail('UNAVAILABLE')
     const requestId='live:order:'+key
     const [,createdRows]=await sql.transaction([

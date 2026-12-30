@@ -5,7 +5,7 @@ Plan: Neon portal and authentication → customer wallet and manual deposits →
 ## Current milestone
 
 - Hosted portal: Next.js App Router, Neon schema migrations, opaque hashed sessions, Google and password sign-in, Myanmar/English, themes. The local SQLite page remains a sandbox-only test tool.
-- Customer flow: live 5SIM catalog, atomic wallet reserve, real supplier purchase with a quoted price cap, phone and SMS display, cancel and finish actions.
+- Customer flow: marketplace-style live 5SIM catalog (service → country → operator with rates, stock and price), atomic wallet reserve, real supplier purchase on the chosen delivery-rated operator, phone and SMS display, cancel and finish actions.
 - Real-time updates: authenticated `/api/orders` polls active supplier orders and updates stored status/SMS; the portal refreshes when an order state changes.
 - Refund accounting: wallet credit is posted once only after a supplier-confirmed cancel/timeout without SMS or a definite purchase rejection. Ambiguous outcomes stay in `review` for admin reconciliation.
 - Admin: supplier connection/balance check, live purchase toggle, emergency pause, order/supplier inspection, SMS history, guarded held-funds release, manual deposit review, reports using actual supplier cost when available.

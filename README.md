@@ -5,6 +5,7 @@ Next.js customer and admin portal for selling virtual numbers from 5SIM. Deploy 
 ## What works
 
 - Customer password and Google sign-in, saved services, wallet ledger, manual top-up requests with optional private receipt uploads, support tickets and notifications.
+- Marketplace catalog with a service → country → operator flow, searchable selectors, operator cards, delivery-rate bars, live stock, MMK prices, Recommended / Best rate / Low price badges, and sorting. Mobile collapses selectors into dropdowns while keeping the operator buy table.
 - Live 5SIM purchasing. The server validates the customer's quote, reserves wallet funds atomically, buys a number through the official 5SIM API, and stores the assigned phone number and SMS messages with the order.
 - Real-time order updates while an order is being prepared or waiting for SMS. The orders page polls every 2.5 seconds, shows the code as soon as it arrives, and stops polling once no active order remains.
 - Cancel before an SMS arrives. The supplier is asked to cancel first; the customer's wallet is credited only after 5SIM confirms a cancel or timeout without SMS.
@@ -66,6 +67,8 @@ The server adapter is in [fivesim.mjs](<lib/fivesim.mjs>). It follows the offici
 Headers are `Authorization: Bearer <FIVESIM_API_KEY>` and `Accept: application/json`. Supplier responses are classified as definite rejection or ambiguous outcome; ambiguous purchase calls go to `review` instead of auto-refunding. SMS text is capped before storage. The guest price feed is public and cached in memory for 90 seconds per server instance.
 
 Operator selection ignores offers below 30% measured delivery when a reliable offer exists, so the lowest headline price cannot route a purchase to an operator with a near-zero success rate. If all measured rates are below that threshold, the best measured rate wins; if rates are omitted, the cheapest in-stock offer is used.
+
+The marketplace reads `/api/catalog` with `provider=standard` and one of `scope=services`, `scope=countries&product=…` or `scope=operators&id=<country>&product=…`. Prices are calculated per operator, and the checkout form carries the chosen operator. If a saved listing has no operator, the server uses the same delivery-rated default selection.
 
 See the official docs at <https://5sim.net/docs>.
 
