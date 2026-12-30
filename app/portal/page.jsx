@@ -52,7 +52,7 @@ export default async function Portal({searchParams}){
  const hidden=(name,value)=><input type="hidden" name={name} value={value}/>
  const base=hidden('tab',tab)
  const btn=(op,label)=><button name="op" value={op}>{label}</button>
- const action=(op,label,id=0)=><form action={update}>{base}{hidden('id',id)}{btn(op,label)}</form>
+ const action=(op,label,id=0)=><form className={['theme','out'].includes(op)?'desktopAccount':undefined} action={update}>{base}{hidden('id',id)}{btn(op,label)}</form>
  const stamp=d=>new Date(d).toLocaleString('en-GB',{timeZone:'Asia/Yangon',dateStyle:'medium',timeStyle:'short'})
  const status={adjusted:'ပြင်ဆင်ပြီး',open:'ဖွင့်ထားသည်',closed:'ပိတ်ပြီး',pending:'စစ်ဆေးဆဲ',approved:'အတည်ပြုပြီး',rejected:'ငြင်းပယ်ပြီး',simulated:'စမ်းသပ်ပြီး',refunded:'ပြန်အမ်းပြီး',saved:'သိမ်းထားသည်'}
  if(tab==='signup'&&!cfg.signup)tab='signin'
