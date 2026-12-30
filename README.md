@@ -35,7 +35,7 @@ Set these in Vercel Project Settings or `.env.local` for local development:
 4. Configure at least one manual top-up method in `/admin?section=payments`. Add wallet funds through a verified deposit, or use Customers > Record transaction for an adjustment.
 5. Test a small order from `/portal`. Keep the Orders page open: the number appears first, then the SMS code appears automatically.
 
-Default settings for a fresh database have live purchases enabled. An older saved `options.orders=false` setting stays disabled until an administrator ticks **Live number purchases**. The emergency pause and the per-provider toggle always win.
+Default settings for a fresh database have live purchases enabled. The old test-portal `options.orders=false` value is ignored; use the new **Live number purchases** switch, the per-provider toggle or the emergency pause to control checkout. The emergency pause and the per-provider toggle always win.
 
 ## Order lifecycle
 
