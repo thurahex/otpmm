@@ -84,6 +84,7 @@ export default async function Portal({searchParams}){
   order:['This number is unavailable. Your wallet was not charged.','ဤနံပါတ် မရနိုင်ပါ။ ပိုက်ဆံအိတ်မှ နှုတ်မထားပါ။'],
   PAUSED:['Number purchases are paused for maintenance.','ပြုပြင်နေသဖြင့် နံပါတ်ဝယ်ယူမှု ခေတ္တရပ်ထားသည်။'],
   ORDERS_DISABLED:['Number purchases are currently disabled.','နံပါတ်ဝယ်ယူမှုကို ခေတ္တပိတ်ထားသည်။'],
+  RECEIPT_FAILED:['Receipt upload failed. Check your wallet before retrying.','ပြေစာတင်၍ မရပါ။ ထပ်မတင်မီ ငွေစာရင်းကို စစ်ဆေးပါ။'],
   NO_SUPPLIER:['Number purchases are temporarily unavailable.','နံပါတ်ဝယ်ယူမှု ခေတ္တ မရနိုင်ပါ။'],
   UNAVAILABLE:['This number is unavailable right now. Your wallet was not charged.','ဤနံပါတ် ယခု မရနိုင်ပါ။ ပိုက်ဆံအိတ်မှ နှုတ်မထားပါ။'],
   INSUFFICIENT_FUNDS:['Not enough wallet balance. Top up first.','ပိုက်ဆံအိတ်လက်ကျန် မလုံလောက်ပါ။ ငွေအရင်ဖြည့်ပါ။'],
@@ -131,7 +132,7 @@ export default async function Portal({searchParams}){
  {tab==='terms'&&<Rules en={en} full/>}
  {user&&tab!=='home'&&tab!=='inbox'&&menus.some(x=>x[0]===tab)&&<>
  {tab!=='orders'&&tab!=='wallet'&&<h2>{menus.find(x=>x[0]===tab)[1]}</h2>}
- {tab==='wallet'&&<TopUp en={en} balance={balance} requestKey={randomUUID()} paused={cfg.paused} options={cfg.deposits&&!cfg.paused?methods(cfg).filter(m=>m.enabled):[]}/>} 
+ {tab==='wallet'&&<TopUp receipts={configured()} en={en} balance={balance} requestKey={randomUUID()} paused={cfg.paused} options={cfg.deposits&&!cfg.paused?methods(cfg).filter(m=>m.enabled):[]}/>} 
  {tab==='support'&&<article><form action={update}>{base}{hidden('key',randomUUID())}<textarea maxLength={500} name="title" placeholder={t('Describe your issue. Never share passwords or codes.','အခက်အခဲကို ရေးပါ။ စကားဝှက်နှင့် ကုဒ်များ မပို့ပါနှင့်။')} required/>{btn('ticket',t('Open ticket','အကူအညီ တောင်းရန်'))}</form></article>}
 
  {tab==='orders'&&<Orders en={en} orders={orderViews}/>}

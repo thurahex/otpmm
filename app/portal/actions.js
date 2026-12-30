@@ -195,9 +195,30 @@ export async function update(form){
     if(op==='deposit'&&(!valid||!/^[\w-]{5,40}$/.test(title)))throw Error()
     const ref=op==='deposit'?'live:deposit:'+title.toLowerCase():op==='saved'?uid+':saved:'+title:request
     const transfer=op==='deposit'?{method:resolveTransfer(cfg,form,amount)}:null
-    const created=await sql`INSERT INTO otpmm.activity(uid,kind,title,amount,state,request,quote)
-     SELECT ${uid},${op},${title},${op==='deposit'?amount:0},${op==='ticket'?'open':op==='deposit'?'pending':'saved'},${ref},${JSON.stringify(transfer)}::jsonb FROM otpmm.settings WHERE id=1 AND options=${JSON.stringify(settings.options)}::jsonb RETURNING id`
-    if(!created.length)throw Error()
+    const image=transfer&&form.get('image')
+    let receipt=null
+    if(image&&image.size){
+     if(!configured())fail('RECEIPT_FAILED')
+     await limit(sql,'receipt:'+uid,8)
+     receipt=randomUUID()+'.webp'
+     try{await object('PUT',receipt,await compressReceipt(image))}
+     catch{fail('RECEIPT_FAILED')}
+    }
+    let created
+    try{
+     const insert=sql`INSERT INTO otpmm.activity(uid,kind,title,amount,state,request,quote,receipt)
+      SELECT ${uid},${op},${title},${op==='deposit'?amount:0},${op==='ticket'?'open':op==='deposit'?'pending':'saved'},${ref},${JSON.stringify(transfer)}::jsonb,${receipt}
+      FROM otpmm.settings WHERE id=1 AND options=${JSON.stringify(settings.options)}::jsonb
+      AND (${!receipt} OR (SELECT count(*) FROM otpmm.activity WHERE receipt IS NOT NULL)<10000) RETURNING id`
+     created=receipt?(await sql.transaction([sql`SELECT pg_advisory_xact_lock(761339102)`,insert]))[1]:await insert
+     if(!created.length)throw Error()
+    }catch(error){
+     if(receipt){
+      const linked=await sql`SELECT id FROM otpmm.activity WHERE receipt=${receipt} LIMIT 1`
+      if(!linked.length)await object('DELETE',receipt)
+     }
+     throw error
+    }
     if(op==='deposit')after(()=>notifyDeposit({id:created[0].id,amount,uid}))
     next='/portal?tab='+({ticket:'support',deposit:'wallet',saved:'saved'}[op])+'&ok=1'
    }else if(op==='remove'){

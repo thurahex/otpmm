@@ -1,17 +1,41 @@
 'use client'
-import {useState} from 'react'
+import {useState,useRef} from 'react'
 import {useFormStatus} from 'react-dom'
 import {Copy,Check,Wallet,ArrowUpRight} from 'lucide-react'
 import {update} from './actions'
 import './topup.css'
 
 const money=n=>Number(n).toLocaleString('en-US')
-function Send({t}){
+function Send({t,busy}){
  const {pending}=useFormStatus()
- return <button disabled={pending} name="op" value="deposit">{pending?t('Submitting…','တင်နေသည်…'):t('Submit for review','စစ်ဆေးရန် တင်ပါ')}<ArrowUpRight size={17}/></button>
+ return <button disabled={pending||busy} name="op" value="deposit">{pending?t('Submitting…','တင်နေသည်…'):t('Submit for review','စစ်ဆေးရန် တင်ပါ')}<ArrowUpRight size={17}/></button>
 }
-export default function TopUp({en,balance,options,paused,requestKey}){
+export default function TopUp({receipts,en,balance,options,paused,requestKey}){
  const t=(a,b)=>en?a:b
+ const fileInput=useRef(null),[filename,setFilename]=useState('')
+ const [busy,wait]=useState(false),[problem,warn]=useState(false)
+ async function prepare(e){
+  const input=e.currentTarget,file=input.files[0]
+  setFilename(file?.name||'');warn(false)
+  if(!file||file.size<=800000)return
+  wait(true)
+  try{
+   if(file.size>12000000)throw Error()
+   const bitmap=await createImageBitmap(file)
+   const canvas=document.createElement('canvas')
+   const scale=Math.min(1,1800/Math.max(bitmap.width,bitmap.height))
+   canvas.width=Math.round(bitmap.width*scale)
+   canvas.height=Math.round(bitmap.height*scale)
+   canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height)
+   bitmap.close()
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.82))
+   if(!blob||blob.size>800000)throw Error()
+   const transfer=new DataTransfer()
+   transfer.items.add(new File([blob],'receipt.webp',{type:blob.type}))
+   input.files=transfer.files
+  }catch{input.value='';warn(true)}
+  finally{wait(false)}
+ }
  const [version,select]=useState(''),[feedback,setFeedback]=useState(null)
  const m=options.find(x=>x.version===version)||options[0]
  const copy=async()=>{
@@ -46,7 +70,12 @@ export default function TopUp({en,balance,options,paused,requestKey}){
     <label>{t('Transaction ID','ငွေလွှဲအမှတ်')}
      <input key={m.version} name="title" required minLength={5} maxLength={40} pattern={"[A-Za-z0-9_\\-]{5,40}"} autoComplete="off" placeholder={t('Reference from your receipt','ပြေစာပါ ငွေလွှဲအမှတ်')}/>
     </label>
-    <Send t={t}/>
+    {receipts&&<label>{t('Transfer screenshot (optional)','ငွေလွှဲပြေစာ (မဖြစ်မနေ မလိုပါ)')}
+     <input ref={fileInput} style={{padding:7,fontSize:13}} type="file" name="image" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={prepare}/>
+     <small aria-live="polite">{busy?t('Preparing image…','ပုံပြင်ဆင်နေသည်…'):problem?t('Choose a smaller JPG, PNG or WebP screenshot.','ပိုသေးသော JPG၊ PNG သို့မဟုတ် WebP ပုံကို ရွေးပါ။'):t('Hide unrelated personal details. Large images are compressed.','မလိုအပ်သော ကိုယ်ရေးအချက်အလက်များကို ဖုံးထားပါ။')}</small>
+    </label>}
+    {receipts&&filename&&!busy&&<button type="button" style={{height:36,background:'var(--tint)',color:'var(--accent)'}} onClick={()=>{fileInput.current.value='';setFilename('');warn(false)}}>{t('Remove screenshot','ပြေစာဖယ်ရန်')}</button>}
+    <Send t={t} busy={busy||problem}/>
     <small>{t('Your balance updates after staff verify the transfer.','ငွေလွှဲမှုကို စစ်ဆေးပြီးမှ လက်ကျန်ငွေ တိုးလာပါမည်။')}</small>
    </form>
   </div>}
