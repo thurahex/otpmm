@@ -15,3 +15,6 @@ Deploy the repository root as Next.js on Vercel. The public homepage routes to /
 Use one sign-in method consistently. Submit a unique synthetic reference in Wallet and review it in Admin. Approved credits allow test orders. Refunds post a compensating credit. Prices are configurable test units only. No deposits, purchases, provider numbers or SMS messages are real. No environment flag can enable live transfers. Support replies appear in the portal. Never submit real receipts or credentials.
 
 Run npm test and npm run build. Authentication tests use a mock database. Exercise real Neon transactions, Google OAuth and bucket permissions separately before any production use. Resend, Redis, scheduled jobs, live suppliers, and payment collection are pending. The privacy and terms pages are draft notices for the test portal.
+
+## Dashboard
+Visit /admin after signing in with the configured Google administrator. Pricing lets you add manual rows or override a provider pair. Enter original cost and either a fixed profit or a percentage of cost. Selling prices round to whole test credits. Provider cost is entered manually. The displayed profit is planned gross profit per order, not realized income. Settings controls registration, country, default price, visibility, and test operations. Customer adjustments require a reason. No real payments are collected.

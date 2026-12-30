@@ -1,4 +1,5 @@
 'use server'
+import {offer,preferences,settingChange} from '../../lib/directory.mjs'
 import {cookies,headers} from 'next/headers'
 import {redirect} from 'next/navigation'
 import {randomUUID} from 'node:crypto'
@@ -8,7 +9,7 @@ import {configured,compressReceipt,object} from '../../lib/receipts.mjs'
 export async function update(form){
  const jar=await cookies(),op=String(form.get('op'))
  const tab=String(form.get('tab')||'home')
- const page='/portal?tab='+encodeURIComponent(tab)
+ const page=tab==='admin'?'/admin?'+new URLSearchParams({section:String(form.get('section')||'overview'),p:String(form.get('p')||1),search:String(form.get('search')||''),status:String(form.get('status')||'')}):'/portal?tab='+encodeURIComponent(tab)
  if(op==='lang'||op==='theme'){
   const value=op==='lang'?'en':'dark'
   jar.set(op,jar.get(op)?.value===value?'':value,{sameSite:'lax',maxAge:31536000})
@@ -19,6 +20,9 @@ export async function update(form){
  if(op==='out')jar.delete('otp_session')
  try{
   const sql=await database()
+  const [settings]=await sql`SELECT price,options FROM otpmm.settings WHERE id=1`
+  const cfg=preferences(settings.options)
+  if((op==='signup'&&!cfg.signup)||(op==='deposit'&&!cfg.deposits))throw Error()
   if(op==='out'){
    if(token)await sql`DELETE FROM otpmm.sessions WHERE token=${hash(token)}`
    next='/portal'
@@ -35,6 +39,9 @@ export async function update(form){
    const title=String(form.get('title')||'').trim().slice(0,500)
    const valid=Number.isSafeInteger(amount)&&amount>0&&amount<=1000000
    const key=String(form.get('key')||'')
+   const item=offer(title,settings)
+   if((op==='saved'||op==='order')&&!item.visible)throw Error()
+   if(op==='order'&&(!cfg.orders||amount!==item.price))throw Error()
    const request=uid+':'+op+':'+key
    await limit(sql,'user:'+uid,90)
    if(['ticket','deposit','saved','order'].includes(op)&&(!title||!/^[a-f0-9-]{36}$/.test(key)))throw Error()
@@ -49,8 +56,8 @@ export async function update(form){
      sql`SELECT pg_advisory_xact_lock(2345,${uid}::int)`,
      sql`WITH purchase AS (
       INSERT INTO otpmm.activity(uid,kind,title,amount,state,request)
-      SELECT ${uid},'order',${title},price,'simulated',${request} FROM otpmm.settings
-      WHERE id=1 AND price=${amount} AND price<=(SELECT coalesce(sum(amount),0) FROM otpmm.entries WHERE uid=${uid})
+      SELECT ${uid},'order',${title},${amount}::int,'simulated',${request} FROM otpmm.settings
+      WHERE id=1 AND price=${settings.price} AND options=${JSON.stringify(settings.options)}::jsonb AND ${amount}::int<=(SELECT coalesce(sum(amount),0) FROM otpmm.entries WHERE uid=${uid})
       RETURNING id,uid,amount)
       INSERT INTO otpmm.entries(uid,record,amount,reason,actor) SELECT uid,id,-amount,'order',uid FROM purchase RETURNING id`
     ])
@@ -87,14 +94,30 @@ export async function update(form){
       credit AS (INSERT INTO otpmm.entries(uid,record,amount,reason,actor)
       SELECT uid,id,amount,${op},${uid} FROM changed WHERE ${op==='approve'||op==='refund'})
       SELECT id FROM changed`
+     }else if(['preferences','rule','deleteRule'].includes(op)){
+     const updated=settingChange(form,settings.options)
+     if(op==='preferences'&&!valid)throw Error()
+     command=sql`UPDATE otpmm.settings SET options=${JSON.stringify(updated)}::jsonb,price=${op==='preferences'?amount:settings.price},notice=CASE WHEN ${op==='preferences'} THEN ${title} ELSE notice END WHERE id=1 AND options=${JSON.stringify(settings.options)}::jsonb RETURNING id`
+    }else if(op==='adjust'&&valid&&title&&/^[a-f0-9-]{36}$/.test(key)){
+     const delta=form.get('direction')==='debit'?-amount:amount
+     const [,changes]=await sql.transaction([sql`SELECT pg_advisory_xact_lock(2345,${id}::int)`,
+      sql`WITH adjustment AS (
+       INSERT INTO otpmm.activity(uid,kind,title,amount,state,request)
+       SELECT id,'deposit',${'Admin · '+title},${amount},'adjusted',${request} FROM otpmm.members
+       WHERE id=${id} AND active AND (SELECT coalesce(sum(amount),0) FROM otpmm.entries WHERE uid=${id})+${delta}::int>=0
+       RETURNING id,uid), entry AS (
+       INSERT INTO otpmm.entries(uid,record,amount,reason,actor) SELECT uid,id,${delta},'adjustment',${uid} FROM adjustment)
+       INSERT INTO otpmm.log(actor,action,target) SELECT ${uid},${'adjust '+delta},uid FROM adjustment RETURNING id`])
+     if(!changes.length)throw Error()
+     command=null
     }else if(op==='settings'&&valid){
      command=sql`UPDATE otpmm.settings SET notice=${title},price=${amount} WHERE id=1 RETURNING id`
     }else if(op==='toggle'&&id!==uid){
      command=sql`WITH changed AS (UPDATE otpmm.members SET active=NOT active WHERE id=${id} RETURNING id),
       revoked AS (DELETE FROM otpmm.sessions WHERE uid IN (SELECT id FROM changed)) SELECT id FROM changed`
     }else throw Error()
-    const [rows]=await sql.transaction([command,sql`INSERT INTO otpmm.log(actor,action,target) VALUES(${uid},${op},${id})`])
-    if(!rows.length)throw Error()
+    if(command){const [rows]=await sql.transaction([command,sql`INSERT INTO otpmm.log(actor,action,target) VALUES(${uid},${op},${id})`])
+    if(!rows.length)throw Error()}
    }
   }
  }catch{

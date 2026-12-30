@@ -1,0 +1,20 @@
+.portal .intro,.market h3,.market label,.market .countrylist button,.market .offer>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.portal .intro h1{margin:0;font-size:clamp(21px,3vw,29px);letter-spacing:-.45px}
+.portal .note{margin:8px 0 16px;font-size:13px}
+.market .switcher{margin-bottom:12px}.market button{font-size:14px;color:var(--soft);background:transparent;padding:6px 12px;min-height:36px;border-radius:8px}
+.market button[aria-pressed=true],.market button:hover{background:var(--tint);color:var(--accent)}
+.market .twopanels{display:grid;grid-template-columns:minmax(210px,26%) minmax(0,1fr);gap:16px}
+.market .twopanels section{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card);min-width:0}
+.market h3{margin:14px 18px;font-size:16px}.market h3 small{font-weight:400;font-size:13px}
+.market label{background:var(--bg);border-radius:9px;margin:0 14px 12px;padding:0 12px;color:var(--soft)}
+.market input{background:transparent;min-height:40px;padding:4px 0;border:none;color:var(--ink)}
+.market .countrylist,#platformRows{height:clamp(290px,54dvh,620px);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.market .countrylist{height:calc(clamp(290px,54dvh,620px) + 36px);padding:0 8px}
+.market .countrylist button{width:100%;text-align:left;min-height:40px;font-weight:500}
+.market .countries select{display:none}
+.market .offer,.market form.offer:not(.row,.line){margin:0;padding:0 18px;display:grid;grid-template-columns:minmax(0,1fr) 18% 21% 106px;gap:6px;align-items:center;min-height:49px;border-top:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}
+.market .offer.head{font-size:12px;color:var(--soft);background:var(--bg);min-height:36px}
+.market .offer strong{font-weight:550;text-transform:capitalize}
+.market form.offer:hover{background:var(--bg)}.market .offer>div{justify-content:flex-end;gap:4px}
+.market .offer button{padding:4px 8px}.market button[value=order]{background:var(--tint);color:var(--accent);font-size:13px}.market .offer a{font-size:13px}
+@media(max-width:720px){.market .twopanels{display:block}.market .countries h3,.market .countries label,.market .countrylist{display:none}.market .countries select{display:block;padding:10px;width:100%;background:var(--card);color:var(--ink);font:inherit;border:0}.market .countries{margin-bottom:10px}.market .offer,.market form.offer:not(.row,.line){grid-template-columns:minmax(0,1fr) 16% 20% 82px;font-size:12px;gap:4px;padding:0 9px}.market .offer.head{font-size:11px}.market .offer button{padding:4px}.market .offer a{font-size:12px}.market #platformRows{height:55dvh}.portal .intro a{font-size:12px}.portal .intro h1{font-size:19px}}
