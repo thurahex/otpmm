@@ -19,15 +19,17 @@ import {database,current} from '../../lib/cloud.mjs'
 import {configured} from '../../lib/receipts.mjs'
 import {update} from './actions'
 import Explorer from './Explorer'
+import Orders from './Orders'
 import './portal.css'
 import './market.css'
+import './orders.css'
 
 export const maxDuration=60
 
 export default async function Portal({searchParams}){
  const q=await searchParams,jar=await cookies(),en=jar.get('lang')?.value==='en'
  const t=(a,b)=>en?a:b,token=jar.get('otp_session')?.value
- let count=0,activeOrders=0,orderRevision='',sql,user,failed=false,settings={price:500},balance=0,rows=[],messages=[],members=[],ledger=[],stats={},logs=[]
+ let count=0,activeOrders=0,orderRevision='',sql,user,failed=false,settings={price:500},balance=0,rows=[],orderViews=[],messages=[],members=[],ledger=[],stats={},logs=[]
  const menus=[['home',t('Explore','ရှာရန်'),LayoutGrid],['saved',t('Saved','သိမ်းထားသည်'),Bookmark],['orders',t('Orders','အော်ဒါ'),ShoppingBag],['wallet',t('Wallet','ငွေစာရင်း'),Wallet],['inbox',t('Notifications','အသိပေးချက်'),Bell],['support',t('Support','အကူအညီ'),LifeBuoy],['admin',t('Admin','စီမံရန်'),Settings2]]
  const requested=String(q.tab||'home'),page=Math.min(10000,Math.max(1,parseInt(q.p)||1)),offset=(page-1)*20
  let tab=['signin','signup','privacy','terms'].includes(requested)?requested:'home'
@@ -44,12 +46,18 @@ export default async function Portal({searchParams}){
     settings=info;balance=Number(info.balance)
     if(['wallet','orders','saved','support'].includes(tab)){
      const kind={wallet:'deposit',orders:'order',saved:'saved',support:'ticket'}[tab]
-     rows=tab==='admin'?await sql`SELECT a.*,m.email FROM otpmm.activity a JOIN otpmm.members m ON m.id=a.uid WHERE kind<>'saved' ORDER BY (state IN ('pending','open')) DESC,a.id DESC LIMIT 21 OFFSET ${offset}`:
+     if(tab==='orders')rows=await sql`SELECT * FROM otpmm.activity WHERE uid=${user.id} AND kind='order' ORDER BY id DESC LIMIT 500`
+     else rows=tab==='admin'?await sql`SELECT a.*,m.email FROM otpmm.activity a JOIN otpmm.members m ON m.id=a.uid WHERE kind<>'saved' ORDER BY (state IN ('pending','open')) DESC,a.id DESC LIMIT 21 OFFSET ${offset}`:
       await sql`SELECT * FROM otpmm.activity WHERE uid=${user.id} AND kind=${kind} ORDER BY id DESC LIMIT 21 OFFSET ${offset}`
      if(tab==='saved')await Promise.all(rows.map(async r=>{try{r.currentPrice=(await snapshot(r.title,settings)).price}catch{r.currentPrice=null}}))
      const ids=rows.filter(x=>x.kind==='ticket').map(x=>x.id)
      if(ids.length)messages=await sql`SELECT * FROM otpmm.messages WHERE record=ANY(${ids}::int[]) ORDER BY id`
      if(tab==='wallet')ledger=await sql`SELECT * FROM otpmm.entries WHERE uid=${user.id} ORDER BY id DESC LIMIT 30`
+     if(tab==='orders')orderViews=rows.map(r=>{
+      const [,country,service]=String(r.title||'').split(' · ')
+      const displayStatus=r.state==='completed'?'finished':r.state==='buying'||r.state==='waiting'?'pending':r.state==='received'?'received':r.state==='banned'?'banned':r.state==='review'?'review':r.state==='refunded'?(r.provider_status==='TIMEOUT'?'timeout':'canceled'):r.state
+      return {id:r.id,amount:Number(r.amount),state:r.state,displayStatus,service:service||'',country:country||'',iso:r.quote?.iso||'',operator:r.quote?.operator||'',phone:r.phone||'',sms:Array.isArray(r.sms)?r.sms:[],created:new Date(r.created).toISOString(),expires:r.expires?new Date(r.expires).toISOString():null}
+     })
 
     }
    }
@@ -125,6 +133,8 @@ export default async function Portal({searchParams}){
  <form className="line" action={update}>{base}{hidden('key',randomUUID())}{hidden('version',m.version)}<input name="amount" type="number" min={m.min} max={m.max} placeholder="MMK" required/><input name="title" placeholder="Transaction ID" pattern={"[A-Za-z0-9_\\-]{5,40}"} required/>{btn('deposit',t('Request review','စစ်ဆေးရန် တင်ပါ'))}</form></details></article>):<p>{t('No active payment methods.','ငွေဖြည့်နည်း မရှိသေးပါ။')} <a href="/portal?tab=support">Support ↗</a></p>}</section>}
  {tab==='support'&&<article><form action={update}>{base}{hidden('key',randomUUID())}<textarea maxLength={500} name="title" placeholder={t('Describe your issue. Never share passwords or codes.','အခက်အခဲကို ရေးပါ။ စကားဝှက်နှင့် ကုဒ်များ မပို့ပါနှင့်။')} required/>{btn('ticket',t('Open ticket','အကူအညီ တောင်းရန်'))}</form></article>}
 
+ {tab==='orders'&&<Orders en={en} orders={orderViews}/>}
+ {tab!=='orders'&&<>
  {!rows.length&&<article>{t('No activity yet','မှတ်တမ်း မရှိသေးပါ')}<a href="/portal">{t('Explore services','ဝန်ဆောင်မှုများ ရှာရန်')} ↗</a></article>}
  {rows.slice(0,20).map(r=><article key={r.id}>
  <div className="row"><small>#{r.id} · {stamp(r.created)} MMT {admin&&' · '+r.email+' · '+r.kind}</small><em>{stateText(r.state)}</em></div>
@@ -154,6 +164,7 @@ export default async function Portal({searchParams}){
  {r.state==='open'&&<><form className="line" action={update}>{base}{hidden('id',r.id)}<input name="title" maxLength={500} placeholder={t('Reply','စာပြန်ရန်')} required/>{btn('reply',t('Send','ပို့ရန်'))}</form>{admin&&action('close','Close',r.id)}</>}</>}
  </article>)}
  <div className="row">{page>1&&<a href={'/portal?tab='+tab+'&p='+(page-1)}>← {t('Previous','ရှေ့သို့')}</a>}{rows.length>20&&<a href={'/portal?tab='+tab+'&p='+(page+1)}>{t('Next','နောက်သို့')} →</a>}</div>
+ </>}
  {tab==='wallet'&&<><h3>{t('Recent transactions','ငွေစာရင်းမှတ်တမ်း')}</h3>{ledger.map(l=><article key={l.id} className="row">#{l.record} · {l.reason} · {stamp(l.created)}<strong>{l.amount.toLocaleString()}</strong></article>)}</>}
  </>}
  <footer className="row"><small>© {cfg.brand}</small><div className="actions"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div></footer>

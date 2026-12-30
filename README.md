@@ -6,6 +6,7 @@ Next.js customer and admin portal for selling virtual numbers from 5SIM. Deploy 
 
 - Customer password and Google sign-in, saved services, wallet ledger, manual top-up requests with optional private receipt uploads, support tickets and notifications.
 - Marketplace catalog with a service → country → operator flow, searchable selectors, operator cards, delivery-rate bars, live stock, MMK prices, Recommended / Best rate / Low price badges, and sorting. Mobile collapses selectors into dropdowns while keeping the operator buy table.
+- Orders workspace with **Active orders** and **Order History** views. Active cards show service, operator, price, countdown, live SMS code, copy buttons, a “Can’t receive SMS?” cancel flow and **Complete order**. History has pending / received / finished / timeout / canceled / banned / review / all tabs, number or order-ID search, service and date filters, page sizes, and pagination.
 - Live 5SIM purchasing. The server validates the customer's quote, reserves wallet funds atomically, buys a number through the official 5SIM API, and stores the assigned phone number and SMS messages with the order.
 - Real-time order updates while an order is being prepared or waiting for SMS. The orders page polls every 2.5 seconds, shows the code as soon as it arrives, and stops polling once no active order remains.
 - Cancel before an SMS arrives. The supplier is asked to cancel first; the customer's wallet is credited only after 5SIM confirms a cancel or timeout without SMS.

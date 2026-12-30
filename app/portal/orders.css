@@ -1,0 +1,123 @@
+.ordersHub{margin:12px 0;padding:22px;border:1px solid var(--line);border-radius:22px;background:var(--card);box-shadow:0 4px 18px #11294508;min-width:0}
+.ordersTabs{display:flex;gap:4px;margin:-4px 0 20px;border-bottom:1px solid var(--line)}
+.ordersTabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:10px 14px;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:var(--soft);font-size:16px;font-weight:650}
+.ordersTabs button[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent)}
+.ordersTabs small{display:inline-grid;place-items:center;min-width:22px;height:21px;padding:0 7px;border-radius:999px;background:var(--bg);color:var(--soft);font-size:11px;font-weight:700}
+.ordersTabs button[aria-selected=true] small{background:var(--tint);color:var(--accent)}
+.ordersToolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.ordersSearch{display:flex;align-items:center;gap:8px;flex:1 1 260px;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--soft);margin:0}
+.ordersSearch:focus-within{border-color:var(--accent)}
+.ordersSearch input{flex:1;width:100%;min-height:40px;padding:4px 0;border:0;outline:none;background:transparent;color:var(--ink);font-size:13px}
+.ordersSearch svg{flex:none}
+.ordersRefresh{display:grid;place-items:center;flex:none;width:44px;min-height:44px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--tint);color:var(--accent)}
+.ordersToolbar select{min-height:44px;max-width:220px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:13px}
+.dateFilter,.sizeFilter{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin:0}
+.dateFilter small,.sizeFilter small{font-size:9.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--soft);white-space:nowrap}
+.dateFilter input{width:126px;min-height:38px;padding:3px 0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:12.5px;box-shadow:none}
+.sizeFilter select{width:48px;min-height:38px;padding:3px 0;border:0;background:transparent;font-size:12.5px}
+.activeToolbar .ordersSearch{max-width:390px}
+.livePill{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 11px;border-radius:999px;background:var(--tint);color:var(--accent);font-size:11.5px;font-weight:650;white-space:nowrap}
+.liveDot{display:block;width:8px;height:8px;border-radius:50%;background:#16a34a;animation:ordersPulse 1.8s infinite}
+.ordersHelpLink{font-size:12.5px;white-space:nowrap}
+.ordersEmpty{display:grid;justify-items:center;gap:8px;padding:46px 20px;border:1px dashed var(--line);border-radius:16px;background:var(--bg);text-align:center}
+.ordersEmpty>span{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--tint);color:var(--accent)}
+.ordersEmpty strong{font-size:16px;color:var(--ink)}
+.ordersEmpty p{max-width:52ch;margin:0 0 5px;font-size:13px;line-height:1.6}
+.emptyAction{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:7px 13px;border:0;border-radius:9px;background:var(--tint);color:var(--accent);font-size:12.5px;font-weight:650;text-decoration:none}
+.emptyAction.primaryAction{background:#116c5b;color:white}
+.activeOrders{display:grid;gap:16px}
+.activeCard{margin:0;padding:18px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:0 6px 20px #11294508}
+.activeHead{display:flex;justify-content:space-between;align-items:center;gap:10px 14px;flex-wrap:wrap}
+.activeHead>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.activeId{font-size:12px;font-weight:700;color:var(--soft)}
+.activeWhen small{font-size:11.5px}
+.orderTimer{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:var(--tint);color:var(--accent);font-size:11px;font-weight:700}
+.orderTimer.expired{background:#ffe9e9;color:#ab3535}
+.orderBadge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:8px;background:var(--tint);color:var(--accent);font-style:normal;font-size:11px;font-weight:700;line-height:1.65;white-space:nowrap}
+.orderBadge[data-status=pending],.orderBadge[data-status=waiting]{background:#fff2d6;color:#855509}
+.orderBadge[data-status=received]{background:#e0f2fe;color:#075985}
+.orderBadge[data-status=finished]{background:#dcfce7;color:#166534}
+.orderBadge[data-status=timeout],.orderBadge[data-status=canceled],.orderBadge[data-status=banned]{background:#fee2e2;color:#991b1b}
+.orderBadge[data-status=review]{background:#ede9fe;color:#5b21b6}
+.activeTop{display:flex;justify-content:space-between;align-items:center;gap:12px 16px;flex-wrap:wrap;margin:14px 0}
+.activeService{display:flex;align-items:center;gap:10px;min-width:0}
+.activeService .svcGlyph{width:36px;height:36px;border-radius:10px;font-size:14px}
+.activeService strong{display:block;font-size:16px;line-height:1.35}
+.activeService small{display:block;font-size:12px;color:var(--soft)}
+.activeTopRight{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-left:auto}
+.activePrice{font-size:12.5px;font-weight:700;color:var(--soft);white-space:nowrap}
+.ordersHub form.orderActionForm{display:block;margin:0}
+.completeButton{min-height:40px;padding:8px 18px;border-radius:10px;background:#116c5b;color:white;font-size:13px;font-weight:700}
+.activeNumberGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:12px;margin-bottom:12px}
+.activeNumberGrid.one{grid-template-columns:minmax(0,1fr)}
+.numberField{display:grid;gap:5px;min-width:0}
+.numberField>small{font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--soft)}
+.numberStrip{display:flex;align-items:stretch;min-height:46px;overflow:hidden;border:1px solid var(--line);border-radius:11px;background:var(--bg)}
+.numberStrip .phoneValue{flex:1;display:flex;align-items:center;min-width:0;padding:8px 14px;color:var(--ink);font:600 18px/1.3 Consolas,"Courier New",monospace;letter-spacing:.3px;overflow-wrap:anywhere}
+.numberStrip .copy{flex:none;width:46px;min-height:46px;padding:0;border:0;border-left:1px solid var(--line);border-radius:0;background:var(--tint);color:var(--accent)}
+.smsStrip code{flex:1;display:flex;align-items:center;min-width:0;padding:8px 14px;color:var(--ink);font:700 19px/1.3 Consolas,"Courier New",monospace;letter-spacing:2px;overflow-wrap:anywhere}
+.smsBubbles{display:grid;gap:8px;margin-top:2px}
+.smsBubble{padding:10px 13px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.smsBubble small{display:block;margin-bottom:3px;color:var(--soft);font-size:11px}
+.smsBubble p{margin:0;color:var(--ink);font-size:13.5px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.waitingStrip,.reviewStrip{display:flex;align-items:flex-start;gap:9px;margin:4px 0;padding:11px 13px;border-radius:11px;background:var(--tint);color:var(--accent);font-size:13px;line-height:1.55}
+.reviewStrip{background:#fff7e6;color:#855509}
+.waitingDot{flex:none;width:9px;height:9px;margin-top:5px;border-radius:50%;background:#16a34a;animation:ordersPulse 1.8s infinite}
+.smsHelp{margin:10px 0 0;padding:10px 0 0;border:0;border-top:1px dashed var(--line);border-radius:0;background:transparent;box-shadow:none}
+.smsHelp summary{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;color:var(--soft);font-size:13px;font-weight:600;list-style:none}
+.smsHelp summary::-webkit-details-marker{display:none}
+.smsHelp summary svg{flex:none;transition:transform .2s}
+.smsHelp[open] summary svg{transform:rotate(180deg)}
+.smsHelpBody{display:grid;gap:9px;padding-top:10px}
+.smsHelpBody p{margin:0;color:var(--soft);font-size:12.5px;line-height:1.6}
+.refundButton{width:fit-content;min-height:38px;padding:8px 14px;border:1px solid #f3c2c2;border-radius:9px;background:#ffe9e9;color:#ab3535;font-size:12.5px;font-weight:700}
+.ordersNotice{display:flex;align-items:flex-start;gap:9px;margin-bottom:14px;padding:12px 14px;border-radius:12px;background:var(--tint);color:var(--accent);font-size:12.5px;line-height:1.55}
+.ordersNotice svg{flex:none;margin-top:2px}
+.orderStatusTabs{display:flex;flex-wrap:wrap;overflow:hidden;margin:0 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.orderStatusTabs button{flex:1 1 auto;min-height:42px;padding:8px 12px;border:0;border-right:1px solid var(--line);border-radius:0;background:transparent;color:var(--soft);font-size:12.5px;font-weight:600;white-space:nowrap}
+.orderStatusTabs button:last-child{border-right:0}
+.orderStatusTabs button[aria-selected=true]{background:#116c5b;color:white}
+.historyMeta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px}
+.ordersTableWrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card);scrollbar-width:thin}
+.historyRow{display:grid;grid-template-columns:72px 122px minmax(130px,1fr) 92px 128px minmax(150px,1.1fr) 100px;gap:10px;align-items:center;min-width:900px;padding:12px 15px;border-top:1px solid var(--line);color:var(--ink);font-size:12.5px}
+.historyHead{min-height:42px;border-top:0;background:var(--bg);color:var(--soft);font-size:10.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+.historyId{font-size:12.5px;font-weight:700;color:var(--ink)}
+.historyDate{display:grid;gap:1px;color:var(--soft);line-height:1.4}
+.historyDate small{font-size:10px}
+.historyService{display:flex;align-items:center;gap:8px;min-width:0}
+.historyService .svcGlyph{width:28px;height:28px;font-size:11px}
+.historyService>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.historyCountry{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.historyCountry .flag{min-width:25px;height:19px;font-size:9px}
+.historyPrice,.historyNumber{display:grid;gap:2px;min-width:0;line-height:1.4}
+.historyPrice strong,.historyNumber strong{font-size:12.5px}
+.historyPrice small,.historyNumber small{font-size:11px;color:var(--soft)}
+.historyNumber strong:first-child{font-family:Consolas,"Courier New",monospace;letter-spacing:.2px}
+.historyNumber small strong{color:var(--accent);font-weight:700;letter-spacing:.5px}
+.historyEmpty{display:grid;justify-items:center;gap:6px;padding:48px 20px;text-align:center}
+.historyEmpty strong{font-size:15px;color:var(--ink)}
+.historyEmpty span{font-size:12.5px;color:var(--soft)}
+.ordersPager{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+.ordersPager>div{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.ordersPager button{min-width:36px;min-height:36px;padding:4px 9px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font-size:12px;font-weight:650}
+.ordersPager button.active{background:#116c5b;color:white;border-color:transparent}
+.ordersPager button:disabled{opacity:.35}
+.ordersPager span{padding:0 2px;color:var(--soft);font-size:12px}
+@keyframes ordersPulse{0%,100%{box-shadow:0 0 0 0 #16a34a55}50%{box-shadow:0 0 0 5px #16a34a00}}
+@media(max-width:760px){
+ .ordersHub{padding:14px;border-radius:18px}
+ .ordersTabs{margin-bottom:16px}
+ .ordersTabs button{min-height:46px;font-size:14px}
+ .ordersToolbar{gap:8px}
+ .ordersSearch,.activeToolbar .ordersSearch{flex-basis:100%;max-width:none}
+ .ordersToolbar>select{flex:1 1 130px;max-width:none}
+ .dateFilter,.sizeFilter{flex:1 1 140px}
+ .dateFilter input{flex:1;width:100%}
+ .livePill,.ordersHelpLink{flex:none}
+ .activeCard{padding:14px}
+ .activeTopRight{width:100%;justify-content:space-between}
+ .activeNumberGrid{grid-template-columns:1fr}
+ .ordersNotice{font-size:12px}
+ .orderStatusTabs button{padding-inline:8px;font-size:11.5px}
+ .ordersPager{justify-content:center}
+}
