@@ -7,7 +7,7 @@ import {submit} from './actions'
 import {configured} from '../lib/receipts.mjs'
 type Row=Record<string,any>
 export default async function Page({searchParams}:{searchParams:Promise<Record<string,string>>}){
- if(process.env.VERCEL==='1') redirect('/catalog')
+ if(process.env.VERCEL==='1') redirect('/portal')
  const q=await searchParams,jar=await cookies(),en=jar.get('lang')?.value==='en'
  const t=(a:string,b:string)=>en?a:b
  const db=connect(),u=db.user(jar.get('sid')?.value||'') as Row|undefined

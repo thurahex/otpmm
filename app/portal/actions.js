@@ -1,0 +1,104 @@
+'use server'
+import {cookies,headers} from 'next/headers'
+import {redirect} from 'next/navigation'
+import {randomUUID} from 'node:crypto'
+import {current,database,passwordLogin,hash,limit,cookieOptions} from '../../lib/cloud.mjs'
+import {configured,compressReceipt,object} from '../../lib/receipts.mjs'
+
+export async function update(form){
+ const jar=await cookies(),op=String(form.get('op'))
+ const tab=String(form.get('tab')||'home')
+ const page='/portal?tab='+encodeURIComponent(tab)
+ if(op==='lang'||op==='theme'){
+  const value=op==='lang'?'en':'dark'
+  jar.set(op,jar.get(op)?.value===value?'':value,{sameSite:'lax',maxAge:31536000})
+  redirect(page)
+ }
+ const token=jar.get('otp_session')?.value
+ let next=page+'&ok=1'
+ if(op==='out')jar.delete('otp_session')
+ try{
+  const sql=await database()
+  if(op==='out'){
+   if(token)await sql`DELETE FROM otpmm.sessions WHERE token=${hash(token)}`
+   next='/portal'
+  }else if(['signin','signup'].includes(op)){
+   const ip=(await headers()).get('x-real-ip')||'local'
+   await limit(sql,'auth:'+ip,30)
+   const sid=await passwordLogin(sql,String(form.get('email')),String(form.get('password')),op==='signup')
+   jar.set('otp_session',sid,cookieOptions)
+   next='/portal'
+  }else{
+   const user=await current(sql,token)
+   if(!user)throw Error()
+   const uid=user.id,id=Number(form.get('id')||0),amount=Number(form.get('amount'))
+   const title=String(form.get('title')||'').trim().slice(0,500)
+   const valid=Number.isSafeInteger(amount)&&amount>0&&amount<=1000000
+   const key=String(form.get('key')||'')
+   const request=uid+':'+op+':'+key
+   await limit(sql,'user:'+uid,90)
+   if(['ticket','deposit','saved','order'].includes(op)&&(!title||!/^[a-f0-9-]{36}$/.test(key)))throw Error()
+   if(op==='ticket'||op==='saved'||op==='deposit'){
+    if(op==='deposit'&&(!valid||!/^[\w-]{5,40}$/.test(title)))throw Error()
+    const ref=op==='deposit'?'deposit:'+title.toLowerCase():op==='saved'?uid+':saved:'+title:request
+    await sql`INSERT INTO otpmm.activity(uid,kind,title,amount,state,request)
+     VALUES(${uid},${op},${title},${op==='deposit'?amount:0},${op==='ticket'?'open':op==='deposit'?'pending':'saved'},${ref})`
+    next='/portal?tab='+({ticket:'support',deposit:'wallet',saved:'saved'}[op])+'&ok=1'
+   }else if(op==='order'&&valid){
+    const [,rows]=await sql.transaction([
+     sql`SELECT pg_advisory_xact_lock(2345,${uid}::int)`,
+     sql`WITH purchase AS (
+      INSERT INTO otpmm.activity(uid,kind,title,amount,state,request)
+      SELECT ${uid},'order',${title},price,'simulated',${request} FROM otpmm.settings
+      WHERE id=1 AND price=${amount} AND price<=(SELECT coalesce(sum(amount),0) FROM otpmm.entries WHERE uid=${uid})
+      RETURNING id,uid,amount)
+      INSERT INTO otpmm.entries(uid,record,amount,reason,actor) SELECT uid,id,-amount,'order',uid FROM purchase RETURNING id`
+    ])
+    if(!rows.length)throw Error()
+    next='/portal?tab=orders&ok=1'
+   }else if(op==='remove'){
+    await sql`DELETE FROM otpmm.activity WHERE id=${id} AND uid=${uid} AND kind='saved'`
+   }else if(op==='reply'&&title){
+    const rows=await sql`INSERT INTO otpmm.messages(record,uid,staff,body) SELECT id,${uid},${user.admin},${title}
+     FROM otpmm.activity WHERE id=${id} AND kind='ticket' AND state='open' AND (uid=${uid} OR ${user.admin}) RETURNING id`
+    if(!rows.length)throw Error()
+   }else if(op==='receipt'&&configured()){
+    await limit(sql,'receipt:'+uid,8)
+    const bytes=await compressReceipt(form.get('image')),name=randomUUID()+'.webp'
+    const [,rows]=await sql.transaction([sql`SELECT pg_advisory_xact_lock(761339102)`,
+     sql`UPDATE otpmm.activity SET receipt=${'pending:'+name} WHERE uid=${uid} AND id=${id} AND state='pending' AND kind='deposit' AND receipt IS NULL
+      AND (SELECT count(*) FROM otpmm.activity WHERE receipt IS NOT NULL)<10000 RETURNING id`])
+    if(!rows.length)throw Error()
+    try{
+     await object('PUT',name,bytes)
+     await sql`UPDATE otpmm.activity SET receipt=${name} WHERE id=${id} AND receipt=${'pending:'+name}`
+    }catch{
+     const cleared=await sql`UPDATE otpmm.activity SET receipt=NULL WHERE id=${id} AND receipt=${'pending:'+name} RETURNING id`
+     if(cleared.length)await object('DELETE',name)
+     throw Error()
+    }
+   }else if(!user.admin)throw Error()
+   else{
+    let command
+    if(['approve','refund','reject','close'].includes(op)){
+     const [kind,old,state]=({approve:['deposit','pending','approved'],refund:['order','simulated','refunded'],reject:['deposit','pending','rejected'],close:['ticket','open','closed']})[op]
+     command=sql`WITH changed AS (UPDATE otpmm.activity SET state=${state} WHERE id=${id} AND kind=${kind} AND state=${old}
+      AND coalesce(receipt,'') NOT LIKE 'pending:%' RETURNING id,uid,amount),
+      credit AS (INSERT INTO otpmm.entries(uid,record,amount,reason,actor)
+      SELECT uid,id,amount,${op},${uid} FROM changed WHERE ${op==='approve'||op==='refund'})
+      SELECT id FROM changed`
+    }else if(op==='settings'&&valid){
+     command=sql`UPDATE otpmm.settings SET notice=${title},price=${amount} WHERE id=1 RETURNING id`
+    }else if(op==='toggle'&&id!==uid){
+     command=sql`WITH changed AS (UPDATE otpmm.members SET active=NOT active WHERE id=${id} RETURNING id),
+      revoked AS (DELETE FROM otpmm.sessions WHERE uid IN (SELECT id FROM changed)) SELECT id FROM changed`
+    }else throw Error()
+    const [rows]=await sql.transaction([command,sql`INSERT INTO otpmm.log(actor,action,target) VALUES(${uid},${op},${id})`])
+    if(!rows.length)throw Error()
+   }
+  }
+ }catch{
+  next=page+'&error='+encodeURIComponent(op)
+ }
+ redirect(next)
+}

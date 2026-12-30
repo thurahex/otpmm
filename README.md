@@ -1,38 +1,17 @@
-# otpmm
+# otpmm hosted portal
 
-## Storage plan
+Deploy the repository root as Next.js on Vercel. The public homepage routes to /portal in production. Local developers can visit /portal with a separate Neon development branch. The SQLite sandbox remains available at / during local development only. Never import its test data into production.
 
-Neon PostgreSQL is the selected production database for accounts, orders, wallet entries and receipt metadata. The local sandbox still uses SQLite. The public catalog has no wallet or receipt access.
+## Configuration
 
-Use a private Cloudflare R2 Standard bucket for receipt images. Keep public access off. Set R2_ACCOUNT_ID, R2_BUCKET_NAME and R2_API_TOKEN in .env.local using a server-only Cloudflare API token with bucket item read/write access. Never expose the token in client code. Use synthetic receipts in this sandbox.
+- DATABASE_URL is the Neon pooled connection URL. The first sign-in page request creates the isolated otpmm schema and tables if absent. The database role needs CREATE privileges for initial setup. No existing SQLite data is copied. DATABASE_URL_UNPOOLED is reserved for future migration tooling.
+- Set APP_URL to https://otpmm.com and configure the same host as the canonical domain. Register https://otpmm.com/api/auth/callback/google in Google OAuth with GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.
+- Set ADMIN_EMAIL to a single trusted Google email. Only a verified Google identity can match. Password accounts are separate, unverified, and never administrators. Sessions are opaque, expire in 24 hours and are stored hashed. Password recovery is not enabled.
+- For synthetic receipts, set R2_ACCOUNT_ID, R2_BUCKET_NAME, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY. Use a private R2 Standard bucket with bucket-scoped object read/write. R2_API_TOKEN is an alternative REST credential. Uploads are limited to 800 KB per file, 12 MP input and 10,000 receipt slots in the hosted database. Check for abandoned pending uploads and account-wide quotas separately.
+- PING_API_KEY enables the PingOTP catalog with catalog:read access. 5SIM catalog access is public. Provider selection is read-only.
 
-Attach one JPEG, PNG or WebP file up to 800 KB and 12 megapixels to a pending deposit. The server re-encodes it as WebP. The 8 GB reservation limit applies to this database only. Check account-wide R2 usage and operations separately. If cleanup fails, reconcile receipts with ready=0 against the private bucket before removing reservations.
+## Operating the beta
 
-Local SMS reseller workflow sandbox. Use synthetic data only. No provider or payment requests leave the app.
+Use one sign-in method consistently. Submit a unique synthetic reference in Wallet and review it in Admin. Approved credits allow test orders. Refunds post a compensating credit. Prices are configurable test units only. No deposits, purchases, provider numbers or SMS messages are real. No environment flag can enable live transfers. Support replies appear in the portal. Never submit real receipts or credentials.
 
-## Run on Windows
-
-Use Node 26.13.1 and npm 11. Dependencies are installed in this workspace. On a fresh checkout install dependencies with npm ci. The lockfile was prepared offline on Windows x64 and may need regeneration for other platforms.
-
-    npm run dev -- --hostname 127.0.0.1
-
-Open http://127.0.0.1:3000 and register with a test email and a password of at least 12 characters. Choose EN for English. To promote a registered local account, verify the email belongs to your test user and run from the project root
-
-    node admin.mjs admin@example.test
-
-Sign in again after promotion. Use another browser profile for the customer. Request 1000 test credits with a unique reference like TEST-0001. Approve in Admin. Buy a simulated service and check Orders and Wallet. Refund in Admin. Use Support to test threaded replies.
-
-## Verify
-
-    npm test
-    npm run build
-    npm start -- --hostname 127.0.0.1
-
-SQLite initializes otpmm.sqlite in the working directory. Stop the app before copying the database for backup or restoration. Keep the file private. Amounts are integer MMK. Ledger credits and debits are recorded in the same transaction as status updates. Dates currently display in UTC.
-
-## Scope
-
-The app runs locally with Node SQLite, Argon2id, cookie sessions and Next server actions. No external secrets required. APP_URL controls secure cookie handling for HTTPS. Do not expose this sandbox publicly. Email ownership is unverified, local session controls are limited and all approvals create test credits. See PROGRESS.md for release gaps.
-
-## Hosted catalog
-Vercel root directory is catalog with framework Other. The read-only /api/catalog endpoint accepts provider=5sim with optional country id or provider=pingotp with optional service id. Configure PING_API_KEY in Vercel with catalog:read only and redeploy. No keys belong in the frontend. Stock is indicative and cached for five minutes. The separate root Next application remains local only.
+Run npm test and npm run build. Authentication tests use a mock database. Exercise real Neon transactions, Google OAuth and bucket permissions separately before any production use. Resend, Redis, scheduled jobs, live suppliers, and payment collection are pending. The privacy and terms pages are draft notices for the test portal.
