@@ -107,9 +107,9 @@ a.cartButton{text-decoration:none}
  .marketGrid{grid-template-columns:1fr}
  .marketRail{gap:8px}
  .railStep{padding:11px 12px}
- .railStep:not(.operatorStep) .railSearch,.railStep:not(.operatorStep) .railList{display:none}
  .operatorStep{display:none}
- .railSelect{display:block;width:100%;min-height:40px;padding:5px 8px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px}
+ .railStep:not(.operatorStep) .railList{max-height:148px}
+ .railSearch input{font-size:16px}
  .stepHead{margin-bottom:7px}
  .stepHead h4{font-size:14px}
  .marketHead{padding:15px}
