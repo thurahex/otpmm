@@ -99,7 +99,7 @@ export default async function Portal({searchParams}){
  <main className="wrap">
  {user&&<nav>{menus.filter(([id])=>id!=='inbox'&&(id!=='admin'||user.admin)).map(([id,label,Icon])=><a key={id} href={id==='admin'?'/admin':'/portal?tab='+id} aria-current={tab===id?'page':undefined}><Icon size={17}/>{label}</a>)}</nav>}
  {failed&&<p role="alert">{t('Database unavailable. Please retry shortly.','ဒေတာဘေ့စ် ချိတ်ဆက်၍ မရသေးပါ။ ခဏနေ ပြန်ကြိုးစားပါ။')} <a href="/catalog">Catalog</a></p>}
- {q.error&&<p role="alert">{errorText(String(q.error))}</p>}
+ {q.error&&String(q.error)!=='PRICE_CHANGED'&&<p role="alert">{errorText(String(q.error))}</p>}
  {q.ok&&<p role="status">{tab==='orders'?(q.placed?t('Order placed. Keep this page open for live SMS updates.','အော်ဒါ တင်ပြီးပါပြီ။ SMS အလိုအလျောက် ပြရန် စာမျက်နှာကို ဖွင့်ထားပါ။'):t('Order updated.','အော်ဒါ အပ်ဒိတ်ဖြစ်ပြီး')):t('Saved','သိမ်းပြီးပါပြီ')}</p>}
  {user&&tab==='inbox'&&<Inbox sql={sql} uid={user.id} base={base} page={page}/>}
  {cfg.paused&&<p role="alert">{t('Maintenance in progress. Support is available.','ပြုပြင်နေပါသည်။ အကူအညီ ရယူနိုင်ပါသည်။')}</p>}
