@@ -1,5 +1,5 @@
 'use client'
-import {useEffect,useMemo,useState} from 'react'
+import {useEffect,useMemo,useRef,useState} from 'react'
 import {Bookmark,Check,ChevronRight,Globe2,RotateCw,Search,ShoppingCart,SlidersHorizontal,Star} from 'lucide-react'
 import {preferences,offer} from '../../lib/directory.mjs'
 import {update} from './actions'
@@ -24,7 +24,7 @@ const glyph=name=>{
 const hue=name=>[...String(name||'')].reduce((total,char)=>total+char.charCodeAt(0),0)%360
 const flag=iso=>{
  const code=String(iso||'').toUpperCase()
- return /^[A-Z]{2}$/.test(code)?String.fromCodePoint(...[...code].map(char=>127397+char.charCodeAt(0))):''
+ return /^[A-Z]{2}$/.test(code)?code:''
 }
 
 export default function Explorer({en,member,settings,ping,live}){
@@ -38,6 +38,7 @@ export default function Explorer({en,member,settings,ping,live}){
  const [sortBy,setSort]=useState('recommended'),[tick,refresh]=useState(0)
  const [loading,setLoading]=useState({services:false,countries:false,operators:false})
  const [errors,setErrors]=useState({})
+ const serviceListRef=useRef(null),countryListRef=useRef(null)
  const isStandard=source==='Standard'
 
  const mark=(key,value)=>setErrors(current=>({...current,[key]:value}))
@@ -139,6 +140,15 @@ export default function Explorer({en,member,settings,ping,live}){
   return ()=>abort.abort()
  },[source,service,country,tick,settings])
 
+ useEffect(()=>{
+  const list=serviceListRef.current,item=list?.querySelector('button.active')
+  if(list&&item)list.scrollTop=Math.max(0,item.offsetTop-(list.clientHeight-item.clientHeight)/2)
+ },[service,serviceList])
+ useEffect(()=>{
+  const list=countryListRef.current,item=list?.querySelector('button.active')
+  if(list&&item)list.scrollTop=Math.max(0,item.offsetTop-(list.clientHeight-item.clientHeight)/2)
+ },[country,countryList])
+
  const serviceItem=serviceList.find(item=>item.id===service),countryItem=countryList.find(item=>item.id===country)
  const serviceName=serviceLabel(serviceItem?.name||service),countryName=countryItem?.name||''
  const visibleServices=useMemo(()=>{
@@ -188,13 +198,13 @@ export default function Explorer({en,member,settings,ping,live}){
    <div className="stepHead"><span>1</span><h4>{t('Service','ဝန်ဆောင်မှု')}</h4><small>{serviceList.length}</small></div>
    <label className="railSearch"><Search size={15}/><input type="search" value={serviceQuery} onChange={event=>findService(event.target.value)} placeholder={t('Find a service','ဝန်ဆောင်မှု ရှာရန်')}/></label>
    <select className="railSelect" aria-label={t('Service','ဝန်ဆောင်မှု')} value={service} onChange={event=>pickService(event.target.value)}>{visibleServices.map(item=><option key={item.id} value={item.id}>{serviceLabel(item.name)}</option>)}</select>
-   <div className="railList serviceList">{loading.services&&!serviceList.length&&<p>{t('Loading…','ရယူနေသည်…')}</p>}{!loading.services&&!visibleServices.length&&<p>{t('No services found','ဝန်ဆောင်မှု မတွေ့ပါ')}</p>}{visibleServices.map(item=><button type="button" key={item.id} className={service===item.id?'active':''} aria-pressed={service===item.id} onClick={()=>pickService(item.id)}><span className="svcGlyph" style={{'--svc-h':hue(item.name)}}>{glyph(item.name)}</span><span className="svcName">{serviceLabel(item.name)}</span>{isStandard&&item.countries>0&&<small>{item.countries}</small>}{service===item.id&&<Check size={15}/>}</button>)}</div>
+   <div className="railList serviceList" ref={serviceListRef}>{loading.services&&!serviceList.length&&<p>{t('Loading…','ရယူနေသည်…')}</p>}{!loading.services&&!visibleServices.length&&<p>{t('No services found','ဝန်ဆောင်မှု မတွေ့ပါ')}</p>}{visibleServices.map(item=><button type="button" key={item.id} className={service===item.id?'active':''} aria-pressed={service===item.id} onClick={()=>pickService(item.id)}><span className="svcGlyph" style={{'--svc-h':hue(item.name)}}>{glyph(item.name)}</span><span className="svcName">{serviceLabel(item.name)}</span>{isStandard&&item.countries>0&&<small>{item.countries}</small>}{service===item.id&&<Check size={15}/>}</button>)}</div>
   </div>
   <div className="railStep">
    <div className="stepHead"><span>2</span><h4>{t('Country','နိုင်ငံ')}</h4><small>{countryList.length}</small></div>
    <label className="railSearch"><Search size={15}/><input type="search" value={countryQuery} onChange={event=>findCountry(event.target.value)} placeholder={t('Find a country','နိုင်ငံ ရှာရန်')}/></label>
    <select className="railSelect" aria-label={t('Country','နိုင်ငံ')} value={country} onChange={event=>pickCountry(event.target.value)}>{visibleCountries.map(item=><option key={item.id} value={item.id}>{flag(item.iso)} {item.name}</option>)}</select>
-   <div className="railList countryList">{loading.countries&&!countryList.length&&<p>{t('Loading…','ရယူနေသည်…')}</p>}{!loading.countries&&!visibleCountries.length&&<p>{t('No countries found','နိုင်ငံ မတွေ့ပါ')}</p>}{visibleCountries.map(item=><button type="button" key={item.id} className={country===item.id?'active':''} aria-pressed={country===item.id} onClick={()=>pickCountry(item.id)}><span className="flag">{flag(item.iso)||String(item.name).slice(0,2).toUpperCase()}</span><span>{item.name}</span>{item.stock!=null&&<small>{compact(item.stock)}</small>}{country===item.id&&<Check size={15}/>}</button>)}</div>
+   <div className="railList countryList" ref={countryListRef}>{loading.countries&&!countryList.length&&<p>{t('Loading…','ရယူနေသည်…')}</p>}{!loading.countries&&!visibleCountries.length&&<p>{t('No countries found','နိုင်ငံ မတွေ့ပါ')}</p>}{visibleCountries.map(item=><button type="button" key={item.id} className={country===item.id?'active':''} aria-pressed={country===item.id} onClick={()=>pickCountry(item.id)}><span className="flag">{flag(item.iso)||String(item.name).slice(0,2).toUpperCase()}</span><span>{item.name}</span>{item.stock!=null&&<small>{compact(item.stock)}</small>}{country===item.id&&<Check size={15}/>}</button>)}</div>
   </div>
   <div className="railStep operatorStep">
    <div className="stepHead"><span>3</span><h4>{t('Operator','အော်ပရေတာ')}</h4><small>{operators.length}</small></div>
@@ -208,7 +218,7 @@ export default function Explorer({en,member,settings,ping,live}){
  </aside>
  <section className="marketMain">
   <div className="marketHead">
-   <div><small>{source==='Standard'?t('LIVE 5SIM OFFERS','တိုက်ရိုက် 5SIM ကမ်းလှမ်းချက်'):source==='Plus'?'PINGOTP':'MANUAL'}</small><h3><span className="flag">{flag(countryItem?.iso)||''}</span>{serviceName} <span className="dot">·</span> {countryName||t('Select a country','နိုင်ငံရွေးပါ')}</h3><p>{t('In-stock operators only. Delivery rate is the supplier’s measured success estimate.','လက်ကျန်ရှိသော အော်ပရေတာများသာ။ ပေးပို့အောင်မြင်မှုနှုန်းသည် ပံ့ပိုးသူ၏ လက်တွေ့အောင်မြင်မှု ခန့်မှန်းချက်ဖြစ်သည်။')}</p></div>
+   <div><small>{source==='Standard'?t('LIVE 5SIM OFFERS','တိုက်ရိုက် 5SIM ကမ်းလှမ်းချက်'):source==='Plus'?'PINGOTP':'MANUAL'}</small><h3>{serviceName} <span className="dot">·</span> {countryName||t('Select a country','နိုင်ငံရွေးပါ')}</h3><p>{t('In-stock operators only. Delivery rate is the supplier’s measured success estimate.','လက်ကျန်ရှိသော အော်ပရေတာများသာ။ ပေးပို့အောင်မြင်မှုနှုန်းသည် ပံ့ပိုးသူ၏ လက်တွေ့အောင်မြင်မှု ခန့်မှန်းချက်ဖြစ်သည်။')}</p></div>
    <div className="marketStats">{isStandard&&<><span><small>{t('Operators','အော်ပရေတာ')}</small><strong>{operators.length}</strong></span><span><small>{t('Best delivery','အကောင်းဆုံးအောင်မြင်မှု')}</small><strong>{maxRate>=0?rateText(maxRate):'—'}</strong></span><span><small>{t('Total stock','စုစုပေါင်းလက်ကျန်')}</small><strong>{compact(totalStock)}</strong></span><span><small>{t('Lowest price','အနိမ့်ဆုံးဈေး')}</small><strong>{Number.isFinite(minPrice)?compact(minPrice)+' MMK':'—'}</strong></span></>}</div>
   </div>
   <div className="marketTableTools"><span className="stockPill"><Check size={13}/>{t('In stock','လက်ကျန်ရှိသည်')}</span><label><SlidersHorizontal size={15}/><select aria-label={t('Sort operators','အော်ပရေတာစီရန်')} value={sortBy} onChange={event=>setSort(event.target.value)}><option value="recommended">{t('Recommended first','အကြံပြုထားသည်အရင်')}</option><option value="price">{t('Lowest price','ဈေးနိမ့်ဆုံး')}</option><option value="rate">{t('Highest delivery','အောင်မြင်မှုအမြင့်ဆုံး')}</option><option value="stock">{t('Most stock','လက်ကျန်အများဆုံး')}</option></select></label></div>
