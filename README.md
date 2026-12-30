@@ -1,5 +1,13 @@
 # otpmm
 
+## Storage plan
+
+Neon PostgreSQL is the selected production database for accounts, orders, wallet entries and receipt metadata. The local sandbox still uses SQLite. The public catalog has no wallet or receipt access.
+
+Use a private Cloudflare R2 Standard bucket for receipt images. Keep public access off. Set R2_ACCOUNT_ID, R2_BUCKET_NAME and R2_API_TOKEN in .env.local using a server-only Cloudflare API token with bucket item read/write access. Never expose the token in client code. Use synthetic receipts in this sandbox.
+
+Attach one JPEG, PNG or WebP file up to 800 KB and 12 megapixels to a pending deposit. The server re-encodes it as WebP. The 8 GB reservation limit applies to this database only. Check account-wide R2 usage and operations separately. If cleanup fails, reconcile receipts with ready=0 against the private bucket before removing reservations.
+
 Local SMS reseller workflow sandbox. Use synthetic data only. No provider or payment requests leave the app.
 
 ## Run on Windows

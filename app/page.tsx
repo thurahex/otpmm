@@ -4,6 +4,7 @@ import {randomUUID} from 'node:crypto'
 import {MessagesSquare,Wallet,LayoutGrid,ShoppingBag,LifeBuoy,Settings2,Moon,LogOut,ArrowUpRight} from 'lucide-react'
 import {connect} from '../lib/store.mjs'
 import {submit} from './actions'
+import {configured} from '../lib/receipts.mjs'
 type Row=Record<string,any>
 export default async function Page({searchParams}:{searchParams:Promise<Record<string,string>>}){
  if(process.env.VERCEL==='1') redirect('/catalog')
@@ -30,6 +31,12 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
  <div className="row"><small>#{r.id} · {r.created} UTC</small><em>{en?r.status:statuses[r.status]}</em></div>
  {admin&&<small>{r.email} · {r.kind}</small>}
  <h3>{r.title}</h3>{r.amount>0&&<strong>{money(r.amount)}</strong>}
+ {r.kind==='deposit'&&configured()&&(one('SELECT rid FROM receipts WHERE rid=? AND ready=1',r.id)
+  ? <a href={'/receipt?id='+r.id}>{t('View receipt','ပြေစာကြည့်ရန်')}</a>
+  : !admin&&r.status==='pending'&&<form action={submit}>{base}{field('id',r.id)}
+   <label>{t('Test receipt','စမ်းသပ်ပြေစာ')} · JPEG / PNG / WebP · 800 KB
+    <input name="image" type="file" accept="image/jpeg,image/png,image/webp" required/>
+   </label>{button('receipt',t('Attach receipt','ပြေစာတင်ရန်'))}</form>)}
  {admin&&r.status==='pending'&&<div className="actions">{action('approve',t('Approve','အတည်ပြု'),r.id)}{action('reject',t('Reject','ငြင်းပယ်'),r.id)}</div>}
  {admin&&r.status==='simulated'&&action('refund',t('Refund','ပြန်အမ်း'),r.id)}
  {r.kind==='ticket'&&<>{all('SELECT body,admin FROM messages JOIN users ON users.id=messages.uid WHERE rid=? ORDER BY messages.id',r.id).map((m,i)=><p key={i}>{m.admin?'Admin':'User'} · {m.body}</p>)}
@@ -42,6 +49,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
  const edit=(s?:Row)=><form className="line" key={s?.id||0} action={submit}>{base}{field('id',s?.id||0)}{title(t('Service name','ဝန်ဆောင်မှုအမည်'),s?.title)}{amount(s?.price)}{s&&<label><input type="checkbox" name="enabled" defaultChecked={!!s.enabled}/> {t('Active','ဖွင့်ရန်')}</label>}{button('service',s?t('Save','သိမ်းရန်'):t('Add','ထည့်ရန်'))}</form>
  const page=<><header><div className="row wrap"><b><MessagesSquare/>{brand.brand}</b><div className="actions">{action('lang',en?'မြန်မာ':'EN')}{action('theme',<Moon aria-label="Theme" size={18}/>)}{u&&action('out',<LogOut aria-label="Sign out" size={18}/>)}</div></div></header>
  <main className="wrap">
+ {q.uploadError&&<p role="alert">{t('Receipt upload failed. Check image size and storage settings.','ပြေစာတင်၍ မရပါ။ ပုံအရွယ်အစားကို စစ်ပါ။')}</p>}
  <small className="demo">● {t('Sandbox · Test credits only. Do not send money.','စမ်းသပ်စနစ် · ငွေအစစ် မလွှဲပါနှင့်။')}</small>
  {brand.notice&&<article>{brand.notice}</article>}
  {q.error&&<p role="alert">{t('Request failed. Check credentials, balance or duplicate reference.','မအောင်မြင်ပါ။ အကောင့်၊ လက်ကျန်ငွေနှင့် လွှဲငွေအမှတ်ကို စစ်ပါ။')}</p>}
