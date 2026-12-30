@@ -65,5 +65,5 @@ export default function Explorer({en,member,settings,ping,live}){
  {visible.map(x=><form className="offer" key={x.id} action={update}>
  <input type="hidden" name="key" value={x.key}/><input type="hidden" name="title" value={x.title}/><input type="hidden" name="amount" value={x.price??''}/>
  <strong>{x.name}</strong><span>{x.stock?.toLocaleString()??'—'}</span><span className={x.price==null?'unpriced':''}>{x.price?.toLocaleString()??t('Unavailable','မရနိုင်ပါ')}</span>
- <div>{member?<><Submit name="op" value="saved" aria-label={'Save '+x.name}><Bookmark size={16}/></Submit>{cfg.orders&&live&&source==='Standard'&&x.price!=null&&<Submit name="op" value="order" pending={t('Buying…','ဝယ်ယူနေသည်…')}>{t('Buy','ဝယ်ရန်')}</Submit>}</>:<a href="/portal?tab=signin">{t('Sign in','ဝင်ရန်')} ↗</a>}</div></form>)}</div></section></div></section>
+ <div>{member?<><Submit name="op" value="saved" aria-label={'Save '+x.name}><Bookmark size={16}/></Submit>{cfg.orders&&live&&source==='Standard'&&x.price!=null&&<Submit name="op" value="order" pending={t('Buying…','ဝယ်ယူနေသည်…')}>{t('Buy','ဝယ်ရန်')}</Submit>}</>:<a href="/portal?tab=signin">{cfg.orders&&live&&source==='Standard'&&x.price!=null?t('Buy','ဝယ်ရန်'):t('Sign in','ဝင်ရန်')} ↗</a>}</div></form>)}</div></section></div></section>
 }
