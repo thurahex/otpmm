@@ -1,3 +1,4 @@
+import './responsive.css'
 import Inbox from '../Inbox'
 import OrderUpdates from '../OrderUpdates'
 import Copy from '../Copy'
@@ -103,7 +104,7 @@ export default async function Portal({searchParams}){
  if(tab==='signup'&&!cfg.signup)tab='signin'
  const signup=tab==='signup'
  return <div className="portal">{user&&<OrderUpdates active={activeOrders} revision={orderRevision}/>}<header><div className="wrap row"><Drawer label={t('Menu','မီနူး')} closeLabel={t('Close menu','ပိတ်ရန်')}>{user?<nav>{menus.filter(([id])=>id!=='inbox'&&(id!=='admin'||user.admin)).map(([id,label,Icon])=><a key={id} href={id==='admin'?'/admin':'/portal?tab='+id} aria-current={tab===id?'page':undefined}><Icon size={17}/>{label}</a>)}</nav>:<nav><a href="/portal">{t('Explore','ရှာရန်')}</a><a href="/portal?tab=signin">{t('Sign in','အကောင့်ဝင်ရန်')}</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>}<form className="menuPreferences" action={update}>{base}<button name="op" value="theme"><Moon size={18}/>{t('Light / dark mode','အလင်း / အမှောင်')}</button>{user&&<button name="op" value="out"><LogOut size={18}/>{t('Sign out','အကောင့်ထွက်ရန်')}</button>}</form></Drawer><a className="brand" href="/portal"><MessagesSquare/>{cfg.brand}</a>
- <div className="actions">{action('lang',en?'မြန်မာ':'EN')}{action('theme',<Moon size={17} aria-label="Theme"/>)}{user&&<a className="inboxBell" href="/portal?tab=inbox" aria-label={'Notifications, '+count+' unread'} title="Notifications"><Bell size={20}/>{count>0&&<span>{count>99?'99+':count}</span>}</a>}{user?action('out',<LogOut size={18} aria-label="Sign out"/>):<a className="primary" href="/portal?tab=signin">{t('Sign in','အကောင့်ဝင်ရန်')}</a>}</div></div></header>
+ {user&&<a className="walletQuick" href="/portal?tab=wallet"><Wallet size={16}/>{balance.toLocaleString('en-US')} MMK</a>}<div className="actions">{action('lang',en?'မြန်မာ':'EN')}{action('theme',<Moon size={17} aria-label="Theme"/>)}{user&&<a className="inboxBell" href="/portal?tab=inbox" aria-label={'Notifications, '+count+' unread'} title="Notifications"><Bell size={20}/>{count>0&&<span>{count>99?'99+':count}</span>}</a>}{user?action('out',<LogOut size={18} aria-label="Sign out"/>):<a className="primary" href="/portal?tab=signin">{t('Sign in','အကောင့်ဝင်ရန်')}</a>}</div></div></header>
  <main className="wrap">
  {user&&<nav>{menus.filter(([id])=>id!=='inbox'&&(id!=='admin'||user.admin)).map(([id,label,Icon])=><a key={id} href={id==='admin'?'/admin':'/portal?tab='+id} aria-current={tab===id?'page':undefined}><Icon size={17}/>{label}</a>)}</nav>}
  {failed&&<p role="alert">{t('Database unavailable. Please retry shortly.','ဒေတာဘေ့စ် ချိတ်ဆက်၍ မရသေးပါ။ ခဏနေ ပြန်ကြိုးစားပါ။')} <a href="/catalog">Catalog</a></p>}
@@ -112,7 +113,7 @@ export default async function Portal({searchParams}){
  {user&&tab==='inbox'&&<Inbox sql={sql} uid={user.id} base={base} page={page}/>}
  {cfg.paused&&<p role="alert">{t('Maintenance in progress. Support is available.','ပြုပြင်နေပါသည်။ အကူအညီ ရယူနိုင်ပါသည်။')}</p>}
  {settings.notice&&<article>{settings.notice}</article>}
- {user&&<section className="balance row"><div><small>{user.email}</small><h2>{balance.toLocaleString()} {'MMK'}</h2></div><a href="/portal?tab=wallet">{t('Top up','ငွေဖြည့်ရန်')} ↗</a></section>}
+
  {tab==='home'&&!user&&<div className="intro"><h1>{t('SMS services','SMS ဝန်ဆောင်မှုများ')}</h1>{cfg.signup&&<a href="/portal?tab=signup">{t('Create account','အကောင့်ဖွင့်ရန်')} ↗</a>}</div>}
  {!cfg.paused&&!purchasing&&<p className="note">{t('Number purchases are currently unavailable. Browsing and saved items remain available.','နံပါတ်ဝယ်ယူမှုကို ခေတ္တ မရနိုင်ပါ။ ကြည့်ရှုခြင်းနှင့် သိမ်းထားသည့်အရာများ ဆက်သုံးနိုင်ပါသည်။')}</p>}
  {tab==='home'&&!cfg.paused&&<Explorer en={en} member={!!user} settings={publicSettings(settings)} ping={!!process.env.PING_API_KEY} live={liveSupplier}/>}
@@ -126,8 +127,8 @@ export default async function Portal({searchParams}){
  {tab==='privacy'&&<article><h2>Privacy · ကိုယ်ရေးအချက်အလက်</h2><p>We store your account email, sign-in identifier, saved items, wallet activity, support messages and live order details in Neon. When you buy a number, the selected country, service and order status are shared with 5SIM to allocate the number and receive SMS; the SMS content is stored with your order. Session cookies keep you signed in for up to 24 hours. Uploaded transfer receipts are stored privately in Cloudflare R2 and accessible to their owner and administrators. Redact unrelated personal details. Request deletion through Support.</p><p>အကောင့်၊ ငွေစာရင်း၊ အကူအညီတောင်းစာနှင့် နံပါတ်အော်ဒါအချက်အလက်များကို သိမ်းဆည်းပါသည်။ နံပါတ်ဝယ်သောအခါ 5SIM သို့ နိုင်ငံ၊ ဝန်ဆောင်မှုနှင့် အော်ဒါအခြေအနေကို မျှဝေပြီး SMS ကို အော်ဒါတွင် သိမ်းဆည်းပါသည်။ ကိုယ်ရေးအချက်အလက်များကို ဖုံးထားပါ။ ဖျက်လိုပါက အကူအညီမှ ဆက်သွယ်ပါ။</p></article>}
  {tab==='terms'&&<article><h2>Terms · အသုံးပြုမှုစည်းကမ်း</h2><p>No impersonation, account abuse or fraud. Transfers require manual verification. Live number purchases are final once an SMS is delivered. A canceled or timed-out order without an SMS is refunded to your wallet automatically. A number reported as already used is not refundable under supplier rules. Contact Support about incorrect payments.</p><p>အခြားသူအဖြစ် ဟန်ဆောင်ခြင်း၊ အကောင့်အလွဲသုံးခြင်းနှင့် လိမ်လည်ခြင်းမပြုရ။ ငွေလွှဲမှုကို ဝန်ထမ်းမှ စစ်ဆေးပါမည်။ SMS ရောက်ပြီးနောက် နံပါတ်ဝယ်ယူမှုကို ပြန်အမ်းမည်မဟုတ်ပါ။ SMS မရောက်ဘဲ ပယ်ဖျက်/သက်တမ်းကုန်ပါက ပိုက်ဆံအိတ်သို့ အလိုအလျောက် ပြန်အမ်းပါမည်။ အသုံးပြုပြီးနံပါတ်အဖြစ် သတ်မှတ်ခံရပါက ပံ့ပိုးသူစည်းမျဉ်းအရ ပြန်အမ်းမည်မဟုတ်ပါ။</p></article>}
  {user&&tab!=='home'&&tab!=='inbox'&&menus.some(x=>x[0]===tab)&&<>
- <h2>{menus.find(x=>x[0]===tab)[1]}</h2>
- {tab==='wallet'&&<section><h3>{t('Top up · MMK','ငွေဖြည့်ရန်')}</h3>
+ {tab!=='orders'&&tab!=='wallet'&&<h2>{menus.find(x=>x[0]===tab)[1]}</h2>}
+ {tab==='wallet'&&<section><h2>{t('Top up · MMK','ငွေဖြည့်ရန်')}</h2>
  {!cfg.paused&&cfg.deposits&&methods(cfg).some(m=>m.enabled)?methods(cfg).filter(m=>m.enabled).map(m=><article key={m.id}><details><summary style={{cursor:'pointer'}}><strong>{m.name}</strong> · {m.min.toLocaleString()} – {m.max.toLocaleString()} MMK</summary>
  <p>{m.recipient} · {m.account}</p><p>{m.note}</p><p>{t('Submit an existing transfer for manual review.','လွှဲပြီးသားငွေကို စစ်ဆေးရန် တင်ပါ။')}</p>
  <form className="line" action={update}>{base}{hidden('key',randomUUID())}{hidden('version',m.version)}<input name="amount" type="number" min={m.min} max={m.max} placeholder="MMK" required/><input name="title" placeholder="Transaction ID" pattern={"[A-Za-z0-9_\\-]{5,40}"} required/>{btn('deposit',t('Request review','စစ်ဆေးရန် တင်ပါ'))}</form></details></article>):<p>{t('No active payment methods.','ငွေဖြည့်နည်း မရှိသေးပါ။')} <a href="/portal?tab=support">Support ↗</a></p>}</section>}
@@ -167,6 +168,7 @@ export default async function Portal({searchParams}){
  </>}
  {tab==='wallet'&&<><h3>{t('Recent transactions','ငွေစာရင်းမှတ်တမ်း')}</h3>{ledger.map(l=><article key={l.id} className="row">#{l.record} · {l.reason} · {stamp(l.created)}<strong>{l.amount.toLocaleString()}</strong></article>)}</>}
  </>}
+ {user&&<nav className="phoneDock" aria-label={t('Quick links','အမြန်သွားရန်')}>{['orders','saved','home','wallet','support'].map(key=>{const [,label,Icon]=menus.find(m=>m[0]===key);return <a key={key} href={'/portal?tab='+key} aria-current={tab===key?'page':undefined}><Icon size={21}/><span>{key==='wallet'?t('Top up','ငွေဖြည့်ရန်'):label}</span></a>})}</nav>}
  <footer className="row"><small>© {cfg.brand}</small><div className="actions"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div></footer>
  </main></div>
 }

@@ -1,0 +1,62 @@
+.portal .phoneDock{display:none}
+.portal header .wrap,.portal main.wrap{width:min(94%,1260px);max-width:1260px}
+.portal header .wrap{display:flex;align-items:center;flex-wrap:nowrap}
+.portal header .walletQuick{margin-left:auto;display:inline-flex;align-items:center;gap:7px;flex-wrap:nowrap;font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--accent);padding:8px 13px;border-radius:12px;background:var(--tint)}
+.portal main>nav:not(.phoneDock){gap:5px;margin:16px 0 22px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.portal main>nav a{transition:background .16s,color .16s}
+.portal main>nav a:hover{background:var(--tint);border-radius:10px;color:var(--accent)}
+.portal main :is(.marketMain,.marketRail,.ordersHub,.marketGrid,.ordersToolbar,.ordersSearch,.marketTools,.marketStats,.marketHead,.railStep,.activeCard){min-width:0;max-width:100%}
+.portal .market .marketTop{padding:14px 18px;border-radius:15px;align-items:center;gap:12px;background:#203e60;box-shadow:none}
+.portal .marketTop .marketKicker,.portal .marketTop>div:first-child>p,.portal .marketHead>div:first-child>small,.portal .marketHead>div:first-child>p,.portal .intro~.market .marketTop>div:first-child{display:none}
+.portal .intro~.market .marketTop{justify-content:flex-end}
+.portal .market .marketTop h2{font-size:17px;line-height:1.6;letter-spacing:0;margin:0}
+.portal .market .marketHead h3{font-size:19px;letter-spacing:0}
+.portal .ordersHub .ordersTabs{display:flex;gap:18px;border-bottom:1px solid var(--line);padding:0;background:none;border-radius:0}
+.portal .ordersHub .ordersTabs button{justify-content:center;min-height:48px;border-radius:0;background:none;border:0;border-bottom:3px solid transparent;color:var(--soft);box-shadow:none;font-weight:600}
+.portal .ordersHub .ordersTabs button:is([aria-selected=true],.active){border-color:#f59437;color:var(--ink)}
+.portal .ordersHub .ordersSearch{background:var(--card);border-radius:24px;border:1px solid var(--line)}
+.portal .ordersHub .ordersEmpty{border:0;border-radius:18px;background:color-mix(in srgb,#4aa6ed 8%,var(--card))}
+.portal main :is(.marketTools,.sourceSwitch,.ordersToolbar,.marketTableTools){flex-wrap:wrap}
+.portal main .marketGrid{grid-template-columns:minmax(255px,27%) minmax(0,1fr)}
+.portal main .historyTable{overflow-x:auto}
+@media(max-width:960px){
+ .portal main .marketGrid{grid-template-columns:minmax(0,1fr)}
+ .portal main .marketRail{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .portal main .operatorStep{display:none}
+}
+@media(max-width:720px){
+ .portal header{background:#203e60;color:white;border:0}
+ .portal header .brand,.portal header .actions a.inboxBell,.portal header .actions button,.portal header .menuToggle{color:white!important;background:transparent}
+ .portal header .brand svg{display:none}
+ .portal header .wrap{width:96%;min-height:44px}
+ .portal header .walletQuick{padding:6px 7px;background:#ffffff16;color:white;gap:4px;font-size:12px;white-space:nowrap}
+ .portal header .inboxBell span{border-color:#203e60}
+ .portal main.wrap{width:92%;padding-top:14px}
+ .portal main.wrap:has(.phoneDock){padding-bottom:calc(94px + env(safe-area-inset-bottom))}
+ body .portal main.wrap>nav.phoneDock{position:fixed;z-index:19;bottom:0;inset-inline:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:0;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -5px 22px #12395c0c;padding:5px 3px max(6px,env(safe-area-inset-bottom))}
+ .portal main.wrap nav.phoneDock a{display:flex;flex-flow:column nowrap;min-width:0;align-items:center;justify-content:center;padding:3px 0;gap:4px;background:none;color:var(--soft);font-size:11px;line-height:1.6}
+ .portal main.wrap nav.phoneDock a[aria-current]{color:var(--accent);font-weight:700}
+ .portal .phoneDock a:nth-child(3) svg{margin-top:-19px;padding:10px;width:46px;height:46px;background:#147dc4;color:#fff;border:3px solid var(--card);border-radius:50%;box-shadow:0 3px 9px #147dc437}
+ .portal main .ordersTabs button{flex:1;padding:8px 4px;font-size:14px}
+ .portal main .ordersToolbar .ordersSearch{flex:1 1 180px}
+ .portal main :is(input,textarea,select){max-width:100%;min-width:0;font-size:16px}
+ .portal main .market .marketTop{padding:12px}
+ .portal main .marketTools{width:100%;gap:8px}
+ .portal main .marketRail{grid-template-columns:minmax(0,1fr)}
+ .portal main .marketStats>span{flex:1 1 42%;min-width:0}
+ .portal main footer{flex-wrap:wrap}
+}
+@media(max-width:375px){
+ .portal header .walletQuick svg{display:none}
+ .portal header .wrap .brand{font-size:15px}
+ .portal header .walletQuick{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){.portal *{transition:none!important;animation:none!important}}
+.portal .ordersTabs>a{padding:12px 6px;color:var(--soft);border-bottom:3px solid transparent}
+.portal .ordersTabs>a.selected{color:var(--ink);border-color:#f59437}
+.portal .findOrders{display:flex;gap:8px;margin:18px 0;max-width:520px}
+.portal .findOrders input{min-width:0;flex:1;border-radius:24px;padding-inline:16px}
+.portal .findOrders button{border-radius:24px}
+.portal header dialog.mobileDrawer button{color:var(--ink)}
+@media(max-width:720px){.portal .ordersTabs>a{flex:1;justify-content:center;font-size:14px}}
+
