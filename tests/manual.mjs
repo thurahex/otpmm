@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {preferences,settingChange} from '../lib/directory.mjs'
+import {preferences,settingChange,publicSettings} from '../lib/directory.mjs'
 
 test('legacy order flags are ignored and admins can disable live number purchases',()=>{
  assert.equal(preferences({}).orders,true)
@@ -36,4 +36,13 @@ test('settings preserve old transfer details',()=>{
  f.set('op','preferences')
  f.set('brand','otpmm')
  assert.equal(settingChange(f,{payment:'Bank'}).payment,'Bank')
+})
+test('USDT summary rate is admin-only and validated',()=>{
+ const f=new FormData()
+ f.set('op','preferences');f.set('brand','otpmm');f.set('usdtRate','4500.5')
+ const options=settingChange(f,{})
+ assert.equal(options.usdtRate,4500.5)
+ assert.equal('usdtRate' in publicSettings({price:500,options}).options,false)
+ for(const value of ['-1','1000001','abc']){f.set('usdtRate',value);assert.throws(()=>settingChange(f,{}))}
+ f.set('usdtRate','');assert.equal(settingChange(f,{usdtRate:4500}).usdtRate,0)
 })

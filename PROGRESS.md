@@ -11,6 +11,7 @@ Plan: Neon portal and authentication → customer wallet and manual deposits →
 - Refund accounting: wallet credit is posted once only after a supplier-confirmed cancel/timeout without SMS or a definite purchase rejection. Ambiguous outcomes stay in `review` for admin reconciliation.
 - Admin: supplier connection/balance check, live purchase toggle, emergency pause, order/supplier inspection, SMS history, guarded held-funds release, manual deposit review, reports using actual supplier cost when available.
 - Account security: mandatory TOTP 2FA and one-time recovery codes for administrator Google login, MFA-gated admin sessions, admin password set/change, customer password change with session revocation, and a Security tab.
+- Admin treasury summary: approved deposits and total customer wallet balances in MMK and USDT equivalent, using a private admin-only USDT rate.
 - Tests: `npm test` passes the local unit suite, including fake 5SIM transport tests and lifecycle/refund tests. `npm run build` passes.
 
 ## Still requires real deployment credentials

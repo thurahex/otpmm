@@ -33,4 +33,10 @@
 .financeStrip>div{display:grid;gap:3px;padding:10px 14px;background:var(--card);align-content:start}
 .financeStrip strong{font-size:clamp(15px,1.5vw,20px)}
 .financeStrip a{font-size:12px}
+.treasuryStrip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex:none}
+.treasuryStrip>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 10px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(135deg,var(--tint),var(--card))}
+.treasuryStrip small{flex:1 0 100%;font-size:10.5px;font-weight:650;letter-spacing:.45px;text-transform:uppercase;color:var(--soft)}
+.treasuryStrip strong{font-size:16px;color:var(--ink)}
+.treasuryStrip em{font-style:normal;font-size:12.5px;font-weight:700;color:var(--accent)}
 @media(max-width:850px){.financeStrip{grid-template-columns:1fr 1fr}.financeStrip>div{padding:8px 10px}}
+@media(max-width:850px){.treasuryStrip{grid-template-columns:1fr}.treasuryStrip>div{padding:8px 10px}}
