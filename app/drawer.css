@@ -22,3 +22,13 @@ body dialog.mobileDrawer>div{justify-content:flex-start;gap:12px;padding-left:0;
 body dialog.mobileDrawer>div>button{position:fixed;top:var(--menu-top);left:var(--menu-left);width:40px;height:42px;background:var(--card);z-index:1}
 body dialog.mobileDrawer>div>strong{margin-left:calc(var(--menu-left) + 36px)}
 body dialog.mobileDrawer>div{position:sticky;top:0;background:var(--card)}
+
+body .portal header .actions a.inboxBell,body .desk .top a.inboxBell{position:relative;display:inline-grid;place-items:center;flex:none;width:42px;height:42px;padding:0;color:var(--ink);border-radius:50%}
+body :is(.desk .top,.portal header .actions) a.inboxBell:hover{background:var(--tint);color:var(--accent)}
+.inboxBell span{position:absolute;top:0;right:0;min-width:18px;height:18px;border-radius:20px;border:2px solid var(--card);padding:0 3px;background:#c93046;color:white;font:700 10px/14px system-ui;text-align:center}
+@media(max-width:720px){
+ .desk main>.top,.desk main>.top>div{gap:4px}
+ .desk main>.top>h1{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .desk main>.top>div{flex-shrink:0}
+ .desk main>.top>div>.pill{display:none}
+}
