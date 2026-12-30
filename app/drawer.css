@@ -32,3 +32,10 @@ body :is(.desk .top,.portal header .actions) a.inboxBell:hover{background:var(--
  .desk main>.top>div{flex-shrink:0}
  .desk main>.top>div>.pill{display:none}
 }
+
+@media(max-width:720px){
+ body .portal header .actions>form:has(button:is([value=theme],[value=out])),body .desk main>.top>div>form:has(button[value=theme]){display:none}
+ body .mobileDrawer .menuPreferences{display:grid;gap:4px;border-top:1px solid var(--line);padding:12px 0;margin-top:12px}
+ body .mobileDrawer .menuPreferences button{width:100%;height:48px;justify-content:flex-start;gap:14px;padding-inline:14px;font-size:15px;font-weight:500}
+ body .mobileDrawer .menuPreferences button:hover{background:var(--bg)}
+}

@@ -1,4 +1,5 @@
 'use server'
+import {revalidatePath} from 'next/cache'
 import {blocked} from '../../lib/inbox.mjs'
 import {manage,resolveTransfer} from '../../lib/payments.mjs'
 import {rateConfig,internalTitle} from '../../lib/quotes.mjs'
@@ -85,6 +86,7 @@ export async function update(form){
     await sql`INSERT INTO otpmm.seen(uid,staff,latest)
      SELECT ${uid},staff,id FROM otpmm.notifications WHERE id=${latest} AND staff=${staff} AND (uid IS NULL OR uid=${uid})
      ON CONFLICT(uid,staff) DO UPDATE SET latest=greatest(otpmm.seen.latest,excluded.latest)`
+    revalidatePath(staff?'/admin':'/portal')
    }else if(!user.admin)throw Error()
    else{
     let command
@@ -143,4 +145,13 @@ export async function update(form){
   next=page+'&error='+encodeURIComponent(op)
  }
  redirect(next)
+}
+
+export async function readPage(staff,ids){
+ if(typeof staff!=='boolean'||!Array.isArray(ids)||!ids.length||ids.length>20||!ids.every(x=>/^\d{1,19}$/.test(String(x))))throw Error('Invalid page')
+ const sql=await database(),user=await current(sql,(await cookies()).get('otp_session')?.value)
+ if(!user||(staff&&!user.admin))throw Error('Sign in required')
+ await sql`INSERT INTO otpmm.notification_reads(uid,notice)
+ SELECT ${user.id},id FROM otpmm.notifications WHERE staff=${staff} AND (uid IS NULL OR uid=${user.id})
+ AND id=ANY(${ids}::bigint[]) ON CONFLICT DO NOTHING`
 }

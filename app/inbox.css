@@ -1,0 +1,30 @@
+.noticeHub{min-height:0;overflow:auto;container-type:inline-size;width:100%;padding:0 2px 12px}
+.portal .noticeHub{max-width:840px;margin:auto}
+.noticeHub .noticeBar,.noticeHub summary,.noticeHub button,.noticeText strong,.noticeEmpty{display:flex;align-items:center;gap:8px}
+.noticeBar{padding:4px 0 14px}
+.noticeBar h2{font-size:18px;margin:0 auto 0 0;letter-spacing:-.4px}
+.noticeBar a,.noticeBar button{background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--accent);min-height:40px;padding:8px 12px;font-size:13px}
+.noticeHub details,.noticeCard,.noticeEmpty{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:16px 18px;margin-bottom:9px}
+.noticeHub summary{cursor:pointer;color:var(--accent);font-weight:600}
+.noticeHub details form{max-width:620px}
+.noticeHub details :is(input,textarea,select){width:100%}
+.noticeHub details button{justify-content:center}
+.noticeCard{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:14px;align-items:start}
+.noticeCard.fresh{border-color:var(--accent);background:color-mix(in srgb,var(--tint) 38%,var(--card))}
+.noticeSymbol{display:grid;place-items:center;background:var(--tint);color:var(--accent);border-radius:12px;height:40px}
+.noticeCard.Ticket .noticeSymbol{background:#eee9ff;color:#6847b7}
+.noticeCard.Announcement .noticeSymbol{background:#e6efff;color:#305ca9}
+.noticeCard.Service .noticeSymbol{background:#fff0d7;color:#96550b}
+.noticeText strong{font-size:15px;line-height:1.5}
+.noticeText i{height:7px;width:7px;border-radius:50%;background:var(--accent)}
+.noticeText p{white-space:pre-wrap;color:var(--soft);margin:3px 0 0;font-size:14px;line-height:1.7;overflow-wrap:anywhere}
+.noticeCard time{color:var(--soft);font-size:12px;padding-top:3px}
+.noticeEmpty{flex-direction:column;justify-content:center;padding:42px;color:var(--soft)}
+@container(max-width:560px){
+ .noticeCard{grid-template-columns:36px minmax(0,1fr);padding:14px;gap:4px 11px}
+ .noticeSymbol{height:36px;grid-row:1/3}
+ .noticeCard time{grid-column:2}
+ .noticeBar{flex-wrap:wrap}
+ .noticeBar h2{font-size:16px}
+ .noticeHub .noticeBar button,.noticeBar a{padding:7px 9px;font-size:12px}
+}
