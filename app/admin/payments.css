@@ -1,6 +1,62 @@
-.desk .payments{overflow:auto;min-height:0;padding:16px;background:var(--card);border-radius:14px}
-.payments details{border-top:1px solid var(--line);padding:14px 0;overflow-wrap:anywhere}
-.payments summary{cursor:pointer;font-weight:600}
-.paymentGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px;margin:14px 0}
-.paymentGrid label{display:grid;gap:5px}
-.desk .payments input[type=checkbox]{vertical-align:middle;width:18px;margin-right:6px}
+.payHub{min-height:0;overflow:auto;container-type:inline-size;padding:1px 2px 16px}
+.paySummary{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin-bottom:16px}
+.payPanel{border:1px solid var(--line);background:var(--card);border-radius:16px;box-shadow:0 2px 5px #132a4110}
+.payHub h2,.payHub h3{font-size:17px;letter-spacing:-.35px;margin:0;color:var(--ink)}
+.payHub small,.payHelp,.payEmpty p,.payAccount span{color:var(--soft);font-size:13px}
+.payMode,.paySection,.payButtons,.payName,.payShortcut,.payHub button,.payEnable{display:flex;align-items:center;gap:10px}
+.paySection,.payMode{justify-content:space-between;padding:18px 20px;flex-wrap:wrap}
+.payMode .payTag{margin-top:6px}
+.payShortcut{padding:16px;flex-wrap:nowrap;transition:border-color .15s}
+.payShortcut:hover{border-color:var(--accent)}
+.payShortcut span{font-size:12px;color:var(--soft);font-weight:500}
+.payShortcut strong{display:block;color:var(--ink);font-size:16px;letter-spacing:-.2px}
+.payShortcut svg:last-child{margin-left:auto;align-self:flex-start}
+.payHub button{justify-content:center;gap:6px;min-height:40px;font-size:13px;font-weight:600;white-space:nowrap}
+.payHub button.payOutline{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.payHub button.payOutline:hover{background:var(--bg);border-color:var(--soft)}
+.payLine{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.4fr) minmax(0,1.2fr) 92px 78px;gap:14px;align-items:center;border-top:1px solid var(--line);padding:16px 20px}
+.payName svg{flex:none;color:var(--accent)}
+.payAccount span{display:block}
+.payLabels{font-size:12px;color:var(--soft);font-weight:600;background:var(--bg);padding-block:10px}
+.payLimits small{display:none}
+.payTag{display:inline-flex;justify-self:start;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--soft);border-radius:20px;background:var(--bg);padding:4px 10px}
+.payTag:before{content:'';background:currentColor;width:6px;height:6px;border-radius:50%}
+.payTag.on{color:var(--accent);background:var(--tint)}
+.payEmpty{text-align:center;padding:36px 18px;border-top:1px solid var(--line);color:var(--accent)}
+.payEmpty h3{margin:10px 0 5px}
+.payEmpty p{max-width:350px;margin:auto}
+.payHelp{margin:14px 4px}
+.payHub .payDialog{width:min(480px,96vw);max-width:none;max-height:92dvh;border:1px solid var(--line);border-radius:18px;padding:0;background:var(--card);color:var(--ink);box-shadow:0 22px 80px #00142438;overscroll-behavior:contain}
+.payDialog::backdrop{background:#091c2d80}
+.payDialog .paySection,.payButtons{position:sticky;top:0;z-index:1;background:var(--card);border-bottom:1px solid var(--line);padding:12px 18px}
+.payFields{display:grid;padding:16px 20px;gap:13px}
+.payFields label{font-weight:600;font-size:13px;min-width:0}
+.payFields :is(input:not([type=checkbox]),textarea){display:block;background:var(--bg);border:1px solid var(--line);color:var(--ink);width:100%;font-size:15px;font-weight:400;margin-top:5px;min-height:42px}
+.payPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.payButtons{top:auto;bottom:0;border-block:1px solid var(--line);border-bottom:0;justify-content:flex-end;flex-wrap:wrap}
+.payButtons .danger{margin-right:auto}
+@container(max-width:850px){
+ .paySummary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .payMode{grid-column:1/-1}
+ .payMode,.paySection,.payLine{padding:14px}
+ .payShortcut{padding:12px;gap:8px}
+ .payShortcut svg:last-child{display:none}
+ .payLine{grid-template-columns:minmax(0,1fr) auto;gap:8px}
+ .payLabels{display:none}
+ .payLine .payTag{grid-area:1/2;justify-self:end}
+ .payLine button.payOutline{grid-area:2/2/4/3;justify-self:end;min-height:44px}
+ .payAccount,.payLimits{grid-column:1;font-size:13px}
+ .payLimits small{display:inline}
+}
+@container(max-width:390px){
+ .payHub h2{font-size:15px}
+ .payHub button{padding-inline:9px}
+ .payShortcut strong{font-size:14px}
+ .payShortcut{padding:10px}
+ .payHub .payAdd{font-size:12px}
+}
+@media(max-width:600px){
+ .payHub .payDialog{width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max-height:95dvh}
+ .payFields :is(input:not([type=checkbox]),textarea){font-size:16px}
+ .payButtons{gap:6px;padding:12px 10px max(12px,env(safe-area-inset-bottom))}
+}
