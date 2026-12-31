@@ -1,7 +1,8 @@
+import Brand from './Brand'
 import {cookies} from 'next/headers'
 import {redirect} from 'next/navigation'
 import {randomUUID} from 'node:crypto'
-import {MessagesSquare,Wallet,LayoutGrid,ShoppingBag,LifeBuoy,Settings2,Moon,LogOut,ArrowUpRight} from 'lucide-react'
+import {Wallet,LayoutGrid,ShoppingBag,LifeBuoy,Settings2,Moon,LogOut,ArrowUpRight} from 'lucide-react'
 import {connect} from '../lib/store.mjs'
 import {submit} from './actions'
 import {configured} from '../lib/receipts.mjs'
@@ -47,7 +48,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
  return rows.length?rows.map(record):<article>{t('No activity yet','မှတ်တမ်း မရှိသေးပါ')}</article>
  }
  const edit=(s?:Row)=><form className="line" key={s?.id||0} action={submit}>{base}{field('id',s?.id||0)}{title(t('Service name','ဝန်ဆောင်မှုအမည်'),s?.title)}{amount(s?.price)}{s&&<label><input type="checkbox" name="enabled" defaultChecked={!!s.enabled}/> {t('Active','ဖွင့်ရန်')}</label>}{button('service',s?t('Save','သိမ်းရန်'):t('Add','ထည့်ရန်'))}</form>
- const page=<><header><div className="row wrap"><b><MessagesSquare/>{brand.brand}</b><div className="actions">{action('lang',en?'မြန်မာ':'EN')}{action('theme',<Moon aria-label="Theme" size={18}/>)}{u&&action('out',<LogOut aria-label="Sign out" size={18}/>)}</div></div></header>
+ const page=<><header><div className="row wrap"><b><Brand name={brand.brand}/></b><div className="actions">{action('lang',en?'မြန်မာ':'EN')}{action('theme',<Moon aria-label="Theme" size={18}/>)}{u&&action('out',<LogOut aria-label="Sign out" size={18}/>)}</div></div></header>
  <main className="wrap">
  {q.uploadError&&<p role="alert">{t('Receipt upload failed. Check image size and storage settings.','ပြေစာတင်၍ မရပါ။ ပုံအရွယ်အစားကို စစ်ပါ။')}</p>}
  <small className="demo">● {t('Sandbox · Test credits only. Do not send money.','စမ်းသပ်စနစ် · ငွေအစစ် မလွှဲပါနှင့်။')}</small>

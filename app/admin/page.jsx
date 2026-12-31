@@ -1,3 +1,4 @@
+import Brand from '../Brand'
 import Seo from './Seo'
 export const metadata={title:'Admin | OTPmm',description:'OTPmm administration',robots:{index:false,follow:false}}
 import Finance from './Finance'
@@ -12,7 +13,7 @@ import Drawer from '../Drawer'
 import {cookies} from 'next/headers'
 import {redirect} from 'next/navigation'
 import {randomUUID} from 'node:crypto'
-import {LayoutDashboard,Users,ShoppingBag,Wallet,LifeBuoy,Settings2,Library,History,BookOpen,ArrowUpRight,Search,X,ChevronRight,MessagesSquare,Plus,Moon,ShieldCheck} from 'lucide-react'
+import {LayoutDashboard,Users,ShoppingBag,Wallet,LifeBuoy,Settings2,Library,History,BookOpen,ArrowUpRight,Search,X,ChevronRight,Plus,Moon,ShieldCheck} from 'lucide-react'
 import {database,current} from '../../lib/cloud.mjs'
 import {preferences,offer} from '../../lib/directory.mjs'
 import {configured as supplierReady} from '../../lib/fivesim.mjs'
@@ -79,7 +80,7 @@ export default async function Admin({searchParams}){
  }
  const cards=[['members','Customers',counts.members],['order','Orders',counts.orders],['deposit','Pending deposits',counts.pending],['ticket','Open tickets',counts.tickets]]
  return <div className="desk">
- <aside><a className="logo" href="/admin"><MessagesSquare/>{cfg.brand}</a><small>WORKSPACE</small>
+ <aside><a className="logo" href="/admin"><Brand name={cfg.brand} inverse/></a><small>WORKSPACE</small>
  <nav>{navigation.map(([key,title,Icon])=><a key={key} aria-current={key===group[1]?'page':undefined} href={'/admin?section='+key}><Icon size={17}/>{title}{key==='payments'&&Number(counts.pending)>0&&<i>{counts.pending}</i>}</a>)}</nav>
  <a href="/portal?tab=security">Account security <ShieldCheck size={16}/></a>
  <a className="back" href="/portal">Customer portal <ArrowUpRight size={16}/></a></aside>
