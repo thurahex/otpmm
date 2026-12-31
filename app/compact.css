@@ -3,12 +3,12 @@ html{--ui-font:system-ui,"Segoe UI","Noto Sans Myanmar","Myanmar Text","Padauk",
 html:lang(my){--reading:1.85;--title-leading:1.65}
 html body,body .desk,body .portal{font-family:var(--ui-font);font-size:14px;line-height:var(--reading);font-variant-numeric:tabular-nums}
 body :is(.desk,.portal) :is(button,select,input,textarea){font-family:inherit}
-body :is(.desk,.portal) :is(h1,h2,h3,h4){line-height:var(--title-leading);text-wrap:balance;font-weight:650;letter-spacing:-.015em}
+body :is(.desk,.portal) :is(h1,h2,h3,h4){line-height:var(--title-leading);text-wrap:balance;font-weight:650;letter-spacing:-.01em}
 body .portal main>h2,body .portal .intro h1,body .desk main>.top h1{font-size:clamp(19px,1.25vw + 10px,24px)}
 body .portal main>h2{margin:16px 0 10px}
 body .portal main>h3,body .portal main>section>h2,body .desk .settingCols h3{font-size:16px;margin:14px 0 9px}
 body :is(.desk,.portal) small{font-size:12px;line-height:1.5}
-body :is(.desk,.portal) :is(button,a,input,textarea,select,summary):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+body :is(.desk,.portal) :is(button,a,summary):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 html:lang(my) body :is(.desk,.portal) :is(h1,h2,h3,h4,button,summary,small,a,label,.noticeText p,.noticeText strong){letter-spacing:normal;line-height:1.75}
 html:lang(my) body :is(.desk,.portal) :is(button,small,label){text-transform:none}
 
@@ -115,4 +115,39 @@ body .noticeHub .noticeCard time{font-size:11.5px;font-variant-numeric:tabular-n
  body .noticeHub .noticeCard time{grid-column:2}
  body .noticeHub .noticeBar{gap:6px;padding-bottom:10px}
  body .noticeHub .noticeBar button{font-size:12px;padding:6px 9px}
+}
+/* Shared reading and control styles, including the local account screens. */
+html{font-size:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html body :is(button,input,textarea,select,summary){font-family:var(--ui-font)}
+html body :is(h1,h2,h3,h4){line-height:var(--title-leading);text-wrap:balance}
+html body :is(article,.access,.settingsBox) p{line-height:var(--reading);text-wrap:pretty}
+html body :is(.portal,.desk) :is(label,summary){line-height:1.45}
+html:lang(my) body :is(p,li,td,th,label,summary,textarea,input,select,button){
+ letter-spacing:normal;line-height:1.75
+}
+html body :is(input,textarea,select){letter-spacing:normal;font-size:14px;font-weight:400}
+html body :is(input,textarea)::placeholder{font:inherit;color:var(--soft);opacity:1}
+@media(max-width:768px){
+ html body :is(.portal,.desk,main) :is(input:not([type=checkbox],[type=radio],[type=file]),textarea,select){font-size:16px}
+ html body .portal .dateFilter input{width:9.5em;max-width:100%;min-width:0;flex:1 auto}
+}
+
+/* A shadow follows the existing border radius without changing box dimensions. */
+html body{--field-focus:#3769af}
+html[data-theme=dark] body{--field-focus:#95bfff}
+html body :is(input,textarea,select):focus,
+html body :is(.railSearch,.ordersSearch,.dateFilter,.sizeFilter,.desk .tools label):focus-within{
+ outline:none!important;
+ border-color:var(--field-focus)!important;
+ box-shadow:0 0 0 2px var(--field-focus)!important
+}
+html body :is(.railSearch,.ordersSearch,.dateFilter,.sizeFilter,.desk .tools label) :is(input,select):focus{
+ outline:none!important;box-shadow:none!important;border-color:transparent!important
+}
+html body input[type=radio]{border-radius:50%}
+@media(forced-colors:active){
+ html body :is(input,textarea,select):focus,
+ html body :is(.railSearch,.ordersSearch,.dateFilter,.sizeFilter,.desk .tools label):focus-within{
+  outline:2px solid Highlight!important;outline-offset:0
+ }
 }
