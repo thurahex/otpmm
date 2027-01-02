@@ -3,7 +3,7 @@ import {database,googleLogin,origin,cookieOptions,mfaCookieOptions} from '../../
 export async function GET(req){
  const home=origin()
  const params=req.nextUrl.searchParams
- const [state,verifier]=(req.cookies.get('otp_google')?.value||'').split('.')
+ const [state,verifier,challenge]=(req.cookies.get('otp_google')?.value||'').split('.')
  try{
   if(!state||!verifier||params.get('state')!==state||!params.get('code'))throw Error()
   const token=await fetch('https://oauth2.googleapis.com/token',{method:'POST',cache:'no-store',signal:AbortSignal.timeout(10000),body:new URLSearchParams({
@@ -15,6 +15,8 @@ export async function GET(req){
   const result=await googleLogin(await database(),await profile.json())
   const res=NextResponse.redirect(home+(result?.mfa?'/mfa':'/portal'))
   res.cookies.delete('otp_google')
+  if(/^[a-f0-9]{64}$/.test(challenge||''))res.cookies.set('otp_return',challenge,{...cookieOptions,maxAge:600})
+  else res.cookies.delete('otp_return')
   if(result?.mfa){
    res.cookies.delete('otp_session')
    res.cookies.set('otp_mfa',result.token,mfaCookieOptions)

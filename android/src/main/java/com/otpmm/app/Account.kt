@@ -17,6 +17,7 @@ fun Context.request(op: String, value: String? = null): JSONObject {
     val store = prefs()
     val key = store.getString("key", null)
     val data = JSONObject().put("op", op)
+    if (op == "google") data.put("code", value).put("verifier",store.getString("proof",null))
     if (op == "pair") data.put("code", value)
     if (op == "push") data.put("push", value ?: JSONObject.NULL)
     val url = when(op) {

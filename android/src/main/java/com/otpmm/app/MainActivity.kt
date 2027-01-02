@@ -38,13 +38,42 @@ class MainActivity : ComponentActivity() {
         if (it) registerPush() else status = t("Notifications blocked","အသိပေးချက် ပိတ်ထားသည်")
     }
     private fun open(tab:String) {
-        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$SITE/portal?tab=$tab")))
+        browse("/portal?tab=$tab")
+    }
+    private fun browse(path:String) {
+        try {
+            androidx.browser.customtabs.CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(this,Uri.parse(SITE+path))
+        } catch (_:android.content.ActivityNotFoundException) {
+            status=t("Install a browser to continue.","ဘရောက်ဇာ ထည့်သွင်းပါ")
+        }
+    }
+    private fun hex(bytes:ByteArray)=bytes.joinToString("") { "%02x".format(it.toInt() and 255) }
+    private fun challenge(proof:String)=hex(java.security.MessageDigest.getInstance("SHA-256").digest(proof.toByteArray()))
+    private fun google() {
+        val proof=hex(ByteArray(32).also { java.security.SecureRandom().nextBytes(it) })
+        prefs().edit().putString("proof",proof).putLong("started",System.currentTimeMillis()).apply()
+        browse("/api/auth/google?android="+challenge(proof))
+    }
+    private fun completeLogin(uri:Uri?) {
+        if (uri==null || linked || busy || !uri.isHierarchical || uri.scheme!="com.otpmm.app" || uri.host!="login") return
+        val proof=prefs().getString("proof",null) ?: return
+        val code=uri.getQueryParameter("code") ?: return
+        if (uri.getQueryParameter("challenge")!=challenge(proof) || !Regex("[0-9a-f]{64}").matches(code)) return
+        if (System.currentTimeMillis()-prefs().getLong("started",0L) !in 0L..720000L) {
+            status=t("Sign-in expired. Try again.","ပြန်ဝင်ပါ")
+            return
+        }
+        runRequest("google",code)
+    }
+    override fun onNewIntent(intent:Intent) {
+        super.onNewIntent(intent)
+        if(linked && intent.data==null) runRequest("sync") else completeLogin(intent.data)
     }
     private fun clear() {
         linked=false
         snapshot=JSONObject()
         alerts=false
-        prefs().edit().remove("key").remove("snapshot").remove("alerts").apply()
+        prefs().edit().remove("key").remove("proof").remove("snapshot").remove("alerts").apply()
         getSystemService(android.app.NotificationManager::class.java).cancelAll()
     }
     private fun registerPush() {
@@ -77,11 +106,11 @@ class MainActivity : ComponentActivity() {
                         prefs().edit().putString(op+(value?:""),rows.toString()).apply()
                     }
                     else -> {
-                        if(op=="pair"){
-                            prefs().edit().putString("key",res.getString("token")).apply()
+                        if(op=="pair"||op=="google"){
+                            prefs().edit().remove("proof").putString("key",res.getString("token")).apply()
                             linked=true
                         }
-                        val data=if(op=="pair") withContext(Dispatchers.IO){request("sync")} else res
+                        val data=if(op=="pair"||op=="google") withContext(Dispatchers.IO){request("sync")} else res
                         data.put("time",java.text.DateFormat.getDateTimeInstance(3,3).format(java.util.Date()))
                         snapshot=data
                         prefs().edit().putString("snapshot",data.toString()).apply()
@@ -93,7 +122,7 @@ class MainActivity : ComponentActivity() {
             } catch(e:CancellationException) { throw e }
             catch(e:Exception) {
                 if(op=="logout") { clear();status=t("Offline. Revoke this phone on the website.","ဝဘ်ဆိုက်တွင် ဖုန်းဖြုတ်ပါ");return@launch }
-                status=if(op=="pair"&&!linked)t("Check the code and connection.","ကုဒ်နှင့် အင်တာနက် စစ်ပါ")
+                status=if(op=="google"&&!linked)t("Please try Google again.","Google ဖြင့် ပြန်ဝင်ပါ") else if(op=="pair"&&!linked)t("Check the code and connection.","ကုဒ်နှင့် အင်တာနက် စစ်ပါ")
                     else t("Refresh failed. Saved data may be outdated.","အချက်အလက်ဟောင်း ဖြစ်နိုင်ပါသည်")
             } finally { busy=false }
         }
@@ -107,7 +136,7 @@ class MainActivity : ComponentActivity() {
         alerts=prefs().getBoolean("alerts",false)
         snapshot=JSONObject(prefs().getString("snapshot","{}")!!)
         services=JSONArray(prefs().getString("services","[]")!!)
-        if(linked) runRequest("sync")
+        if(linked) runRequest("sync") else completeLogin(intent.data)
         setContent {
             MaterialTheme(colorScheme=if(isSystemInDarkTheme()) darkColorScheme(primary=Color(0xff80dbc4))
                 else lightColorScheme(primary=Color(0xff006b59))) {
@@ -118,6 +147,7 @@ class MainActivity : ComponentActivity() {
 
     @Composable private fun Screen() {
         var tab by remember { mutableIntStateOf(0) }
+        var fallback by remember { mutableStateOf(false) }
         var code by remember { mutableStateOf("") }
         var query by remember { mutableStateOf("") }
         Column(Modifier.safeDrawingPadding().imePadding().padding(horizontal=18.dp)) {
@@ -130,19 +160,24 @@ class MainActivity : ComponentActivity() {
             if(!linked) {
                 Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(14.dp)) {
                     Spacer(Modifier.height(36.dp))
-                    Text(t("Connect your account","အကောင့်ချိတ်ဆက်ပါ"),style=MaterialTheme.typography.headlineMedium)
+                    Text(t("Welcome to OTPMM","OTPMM မှ ကြိုဆိုပါတယ်"),style=MaterialTheme.typography.headlineMedium)
+                    Button(onClick={google()},enabled=!busy,modifier=Modifier.fillMaxWidth()) { Text(t("Continue with Google","Google ဖြင့် ဝင်ရန်")) }
+                    Text(t("Choose your account, then tap Continue in OTPMM.","အကောင့်ရွေးပြီး အက်ပ်တွင် ဆက်သုံးရန် နှိပ်ပါ။"))
+                    TextButton(onClick={fallback=!fallback}) { Text(t("Other sign-in options","အခြားနည်းဖြင့် ဝင်ရန်")) }
+                    if(fallback) {
                     Text(t("Sign in on otpmm.com, then copy the Android pairing code from Security.","otpmm.com တွင် ဝင်ပြီး လုံခြုံရေးမှ Android ကုဒ်ကို ကူးပါ။"))
                     OutlinedButton(onClick={open("security")}) { Text(t("Open Security","လုံခြုံရေး ဖွင့်ရန်")) }
                     OutlinedTextField(code,{ code=it.trim().lowercase().take(24) },singleLine=true,label={Text(t("Pairing code","ချိတ်ဆက်ကုဒ်"))},modifier=Modifier.fillMaxWidth())
                     Button(onClick={runRequest("pair",code);code=""},enabled=code.length==24&&!busy,modifier=Modifier.fillMaxWidth()){Text(t("Connect","ချိတ်ဆက်မည်"))}
+                    }
                 }
                 return
             }
-            val tabs=listOf(t("Inbox","စာများ"),t("Services","ဝန်ဆောင်မှု"),t("Account","အကောင့်"))
+            val tabs=listOf(t("Inbox","စာများ"),t("Wallet","ငွေ"),t("Services","ဝန်ဆောင်မှု"),t("Account","အကောင့်"))
             TabRow(selectedTabIndex=tab) {
                 tabs.forEachIndexed { i,title -> Tab(selected=tab==i,onClick={
                     tab=i
-                    if(i==1&&services.length()==0) runRequest("services")
+                    if(i==2&&services.length()==0) runRequest("services")
                 },text={Text(title)}) }
             }
             Spacer(Modifier.height(14.dp))
@@ -167,8 +202,30 @@ class MainActivity : ComponentActivity() {
                         HorizontalDivider()
                     }
                 }
-                1 -> {
+                1 -> LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                    item {
+                        Text(if(snapshot.has("balance")) "%,d MMK".format(snapshot.optLong("balance")) else "—",style=MaterialTheme.typography.headlineMedium)
+                        Row {
+                            Button(onClick={open("wallet")}){Text(t("Top up","ငွေဖြည့်ရန်"))}
+                            TextButton(onClick={runRequest("sync")},enabled=!busy){Text(t("Refresh","ပြန်စစ်မည်"))}
+                        }
+                        Text(t("Recent transactions","ငွေစာရင်းမှတ်တမ်း"))
+                    }
+                    val entries=snapshot.optJSONArray("ledger")?:JSONArray()
+                    if(entries.length()==0)item { Text(t("No transactions yet","ငွေစာရင်း မရှိသေးပါ")) }
+                    items(entries.length()){ i ->
+                        val row=entries.getJSONObject(i)
+                        Row {
+                            Text(row.optString("reason"),Modifier.weight(1f))
+                            Text("%+,d MMK".format(row.optLong("amount")))
+                        }
+                        Text(row.optString("created").take(16).replace("T"," ")+" UTC",style=MaterialTheme.typography.labelSmall)
+                        HorizontalDivider()
+                    }
+                }
+                2 -> {
                     Row(verticalAlignment=Alignment.CenterVertically) {
+                        if(selected.isEmpty()) TextButton(onClick={open("home")}){Text(t("Open store","ဆိုင်ဖွင့်ရန်"))}
                         if(selected.isNotEmpty()) TextButton(enabled=!busy,onClick={selected="";query=""}){Text("‹ $selected")}
                         TextButton(enabled=!busy,onClick={if(selected.isEmpty()) runRequest("services") else runRequest("countries",selected)}){Text(t("Refresh","ပြန်စစ်မည်"))}
                     }
@@ -199,9 +256,10 @@ class MainActivity : ComponentActivity() {
                             else registerPush()
                         })
                     }
-                    for((id,label) in listOf("support" to t("Support","အကူအညီ"),"security" to t("Security","လုံခြုံရေး"),"privacy" to t("Privacy","ကိုယ်ရေးလုံခြုံမှု"))){
+                    for((id,label) in listOf("orders" to t("Orders","အော်ဒါ"),"saved" to t("Saved","သိမ်းထားသည်"),"support" to t("Support","အကူအညီ"),"security" to t("Security","လုံခြုံရေး"),"privacy" to t("Privacy","ကိုယ်ရေးလုံခြုံမှု"))){
                         TextButton(onClick={open(id)}){Text(label+" ↗")}
                     }
+                    Text(t("Disconnecting does not sign out of your browser.","ဖုန်းဖြုတ်ပြီးနောက် ဘရောက်ဇာတွင် သီးခြားထွက်ပါ။"),style=MaterialTheme.typography.bodySmall)
                     OutlinedButton(enabled=!busy,onClick={runRequest("logout");tab=0}){Text(t("Disconnect phone","ဖုန်းဖြုတ်မည်"))}
                 }
             }
