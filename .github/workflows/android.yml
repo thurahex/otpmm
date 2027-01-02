@@ -22,16 +22,62 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
-      - name: Build test APK and unsigned release bundle
+      - name: Check Firebase client configuration
         working-directory: android
         env:
           CONFIG: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
-          if [ -n "$CONFIG" ]; then printf '%s' "$CONFIG" > google-services.json; fi
-          gradle assembleDebug bundleRelease --no-daemon
+          printf '%s' "$CONFIG" > google-services.json
+          jq -e 'any(.client[]; .client_info.android_client_info.package_name == "com.otpmm.app")' google-services.json >/dev/null || { echo "Missing or mismatched GOOGLE_SERVICES_JSON"; exit 1; }
+      - name: Build and verify test APK
+        working-directory: android
+        run: |
+          gradle assembleDebug --no-daemon
+          cp build/outputs/apk/debug/*.apk OTPMM-test.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify OTPMM-test.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: otpmm-android
+          name: OTPMM-test
+          path: android/OTPMM-test.apk
+          if-no-files-found: error
+      - name: Release lint and dependency check
+        working-directory: android
+        run: |
+          gradle dependencyInsight --dependency androidx.fragment:fragment --configuration releaseRuntimeClasspath
+          gradle lintRelease
+      - name: Package release
+        working-directory: android
+        env:
+          STORE: ${{ github.ref == 'refs/heads/main' && secrets.OTPMM_KEYSTORE_BASE64 || '' }}
+          OTPMM_STORE_PASSWORD: ${{ github.ref == 'refs/heads/main' && secrets.OTPMM_STORE_PASSWORD || '' }}
+          OTPMM_KEY_ALIAS: ${{ github.ref == 'refs/heads/main' && secrets.OTPMM_KEY_ALIAS || '' }}
+          OTPMM_KEY_PASSWORD: ${{ github.ref == 'refs/heads/main' && secrets.OTPMM_KEY_PASSWORD || '' }}
+        run: |
+          mkdir -p dist
+          if [ -n "$STORE" ]; then
+            export OTPMM_STORE_FILE="$RUNNER_TEMP/upload.jks"
+            trap 'rm -f "$OTPMM_STORE_FILE"' EXIT
+            printf '%s' "$STORE" | base64 --decode > "$OTPMM_STORE_FILE"
+            gradle assembleRelease bundleRelease --no-daemon --no-configuration-cache
+            cp build/outputs/apk/release/*.apk dist/OTPMM.apk
+            cp build/outputs/bundle/release/*.aab dist/OTPMM.aab
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify dist/OTPMM.apk
+            jarsigner -verify dist/OTPMM.aab | grep 'jar verified'
+          else
+            gradle bundleRelease --no-daemon
+            cp build/outputs/bundle/release/*.aab dist/OTPMM-unsigned.aab
+            echo "::warning::Upload key unavailable. Sign the AAB before uploading."
+          fi
+          (cd dist && sha256sum OTPMM* > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OTPMM-release
+          path: android/dist/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-reports
           path: |
-            android/build/outputs/apk/debug/*.apk
-            android/build/outputs/bundle/release/*.aab
+            android/build/reports/lint-results-release.*
+            android/build/outputs/mapping/release/mapping.txt
