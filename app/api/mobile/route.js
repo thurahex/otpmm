@@ -16,6 +16,8 @@ export async function POST(req){
  if(op==='google'&&(!/^[a-f0-9]{64}$/.test(body.verifier||'')||!/^[a-f0-9]{64}$/.test(code||'')))return denied()
  if(op==='pair'&&!/^[a-f0-9]{24}$/.test(String(code)))return denied()
  if(push!=null&&(typeof push!=='string'||!/^[-\w:]{30,2048}$/.test(push)))return denied()
+ const recovery=op==='google'&&body.deviceKey!=null
+ if(recovery&&(typeof body.deviceKey!=='string'||!/^[-\w]{43}$/.test(body.deviceKey)))return denied()
  const sql=await database()
  if(web){
   const user=await current(sql,(await cookies()).get('otp_session')?.value)
@@ -41,11 +43,19 @@ export async function POST(req){
  }
  if(op==='pair'||op==='google'){
   const digest=op==='google'?hash('android:'+code+':'+hash(body.verifier)):hash(String(code))
-  const key=randomBytes(32).toString('base64url')
+  const key=recovery?body.deviceKey:randomBytes(32).toString('base64url')
   const [row]=await sql`UPDATE otpmm.mobile d SET pair=NULL,pair_until=NULL,device=${hash(key)},expires=now()+interval '30 days',
    push=${push||null},cursor_id=(SELECT coalesce(max(id),0) FROM otpmm.notifications)
    FROM otpmm.members m WHERE d.uid=m.id AND m.active AND d.pair=${digest} AND d.pair_until>now() RETURNING d.uid`
-  return row?reply({token:key}):denied()
+  if(row)return reply({token:key})
+  // A lost HTTP response can leave the handoff consumed. Prove possession of
+  // the already registered session key without reissuing or extending it.
+  if(recovery){
+   const [existing]=await sql`SELECT 1 FROM otpmm.mobile d JOIN otpmm.members m ON m.id=d.uid
+    WHERE m.active AND d.device=${hash(key)} AND d.expires>now()`
+   if(existing)return reply({token:key})
+  }
+  return denied()
  }
  if(op==='logout'){
   await sql`DELETE FROM otpmm.mobile WHERE device=${hash(token)}`

@@ -11,13 +11,14 @@ import java.net.URL
 
 const val SITE = "https://otpmm.com"
 fun Context.prefs() = getSharedPreferences("account", Context.MODE_PRIVATE)
+class ApiFailure(val status:Int) : Exception()
 class Expired : Exception()
 
 fun Context.request(op: String, value: String? = null): JSONObject {
     val store = prefs()
     val key = store.getString("key", null)
     val data = JSONObject().put("op", op)
-    if (op == "google") data.put("code", value).put("verifier",store.getString("proof",null))
+    if (op == "google") data.put("code", value).put("verifier",store.getString("proof",null)).put("deviceKey",store.getString("pendingKey",null))
     if (op == "pair") data.put("code", value)
     if (op == "push") data.put("push", value ?: JSONObject.NULL)
     val url = when(op) {
@@ -26,22 +27,40 @@ fun Context.request(op: String, value: String? = null): JSONObject {
             java.net.URLEncoder.encode(value, "UTF-8")
         else -> "/api/mobile"
     }
-    val conn = URL(SITE + url).openConnection() as HttpURLConnection
+    var target = URL(SITE + url)
+    repeat(2) { attempt ->
+    val conn = target.openConnection() as HttpURLConnection
     try {
         conn.instanceFollowRedirects = false
         conn.connectTimeout = 10000
-        conn.readTimeout = 20000
+        conn.readTimeout = 35000
+        conn.setRequestProperty("Accept","application/json")
+        conn.setRequestProperty("User-Agent","OTPMM-Android/0.2.1")
         if (url == "/api/mobile") {
             conn.requestMethod = "POST"
             conn.setRequestProperty("Content-Type", "application/json")
             if (key != null) conn.setRequestProperty("Authorization", "Bearer $key")
             conn.doOutput = true
-            conn.outputStream.use { it.write(data.toString().toByteArray()) }
+            val payload=data.toString().toByteArray(Charsets.UTF_8)
+            conn.setFixedLengthStreamingMode(payload.size)
+            conn.outputStream.use { it.write(payload) }
         }
-        if (conn.responseCode == 401 && key != null) throw Expired()
-        check(conn.responseCode == 200)
+        val status=conn.responseCode
+        if (attempt==0 && status in listOf(301,302,307,308)) {
+            val location=conn.getHeaderField("Location") ?: throw ApiFailure(status)
+            val next=URL(target,location)
+            if(next.protocol!="https" || next.host !in setOf("otpmm.com","www.otpmm.com") ||
+                next.userInfo!=null || next.port !in setOf(-1,443) || next.file!=target.file || next.ref!=null) throw ApiFailure(status)
+            target=next
+            return@repeat
+        }
+        if (status == 401 && key != null) throw Expired()
+        if (status != 200) throw ApiFailure(status)
+        if (!conn.contentType.orEmpty().contains("application/json",true)) throw ApiFailure(200)
         return JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
     } finally { conn.disconnect() }
+    }
+    throw ApiFailure(308)
 }
 
 class Alerts : FirebaseMessagingService() {

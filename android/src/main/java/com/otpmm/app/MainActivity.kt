@@ -24,6 +24,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 class MainActivity : ComponentActivity() {
+    private var pending by mutableStateOf<String?>(null)
     private var linked by mutableStateOf(false)
     private var snapshot by mutableStateOf(JSONObject())
     private var busy by mutableStateOf(false)
@@ -50,8 +51,11 @@ class MainActivity : ComponentActivity() {
     private fun hex(bytes:ByteArray)=bytes.joinToString("") { "%02x".format(it.toInt() and 255) }
     private fun challenge(proof:String)=hex(java.security.MessageDigest.getInstance("SHA-256").digest(proof.toByteArray()))
     private fun google() {
+        pending=null
+        status=""
         val proof=hex(ByteArray(32).also { java.security.SecureRandom().nextBytes(it) })
-        prefs().edit().putString("proof",proof).putLong("started",System.currentTimeMillis()).apply()
+        val nextKey=android.util.Base64.encodeToString(ByteArray(32).also { java.security.SecureRandom().nextBytes(it) },android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING)
+        prefs().edit().remove("pendingCode").putString("pendingKey",nextKey).putString("proof",proof).putLong("started",System.currentTimeMillis()).apply()
         browse("/api/auth/google?android="+challenge(proof))
     }
     private fun completeLogin(uri:Uri?) {
@@ -63,6 +67,8 @@ class MainActivity : ComponentActivity() {
             status=t("Sign-in expired. Try again.","ပြန်ဝင်ပါ")
             return
         }
+        pending=code
+        prefs().edit().putString("pendingCode",code).apply()
         runRequest("google",code)
     }
     override fun onNewIntent(intent:Intent) {
@@ -73,7 +79,7 @@ class MainActivity : ComponentActivity() {
         linked=false
         snapshot=JSONObject()
         alerts=false
-        prefs().edit().remove("key").remove("proof").remove("snapshot").remove("alerts").apply()
+        prefs().edit().remove("key").remove("pendingKey").remove("pendingCode").remove("proof").remove("snapshot").remove("alerts").apply()
         getSystemService(android.app.NotificationManager::class.java).cancelAll()
     }
     private fun registerPush() {
@@ -107,7 +113,8 @@ class MainActivity : ComponentActivity() {
                     }
                     else -> {
                         if(op=="pair"||op=="google"){
-                            prefs().edit().remove("proof").putString("key",res.getString("token")).apply()
+                            prefs().edit().remove("pendingKey").remove("pendingCode").remove("proof").putString("key",res.getString("token")).apply()
+                            pending=null
                             linked=true
                         }
                         val data=if(op=="pair"||op=="google") withContext(Dispatchers.IO){request("sync")} else res
@@ -122,7 +129,15 @@ class MainActivity : ComponentActivity() {
             } catch(e:CancellationException) { throw e }
             catch(e:Exception) {
                 if(op=="logout") { clear();status=t("Offline. Revoke this phone on the website.","ဝဘ်ဆိုက်တွင် ဖုန်းဖြုတ်ပါ");return@launch }
-                status=if(op=="google"&&!linked)t("Please try Google again.","Google ဖြင့် ပြန်ဝင်ပါ") else if(op=="pair"&&!linked)t("Check the code and connection.","ကုဒ်နှင့် အင်တာနက် စစ်ပါ")
+                status=if(op=="google"&&!linked) when(e) {
+                    is ApiFailure -> when(e.status) {
+                        401 -> { pending=null; prefs().edit().remove("pendingCode").apply(); t("Login link expired. Start a new sign-in.","လင့်ခ် သက်တမ်းကုန်ပါပြီ။ ပြန်ဝင်ပါ။") }
+                        200 -> t("Unexpected website response","ဝဘ်ဆိုက် တုံ့ပြန်မှု မမှန်ပါ")
+                        else -> t("Phone connection failed","ဖုန်းချိတ်ဆက်မရပါ")+" (HTTP "+e.status+")"
+                    }
+                    is java.io.IOException -> t("Check your network and retry.","အင်တာနက် စစ်ပြီး ထပ်စမ်းပါ။")+" ("+e.javaClass.simpleName+")"
+                    else -> t("Invalid server response.","ဆာဗာ တုံ့ပြန်မှု မမှန်ပါ။")
+                } else if(op=="pair"&&!linked)t("Check the code and connection.","ကုဒ်နှင့် အင်တာနက် စစ်ပါ")
                     else t("Refresh failed. Saved data may be outdated.","အချက်အလက်ဟောင်း ဖြစ်နိုင်ပါသည်")
             } finally { busy=false }
         }
@@ -136,6 +151,7 @@ class MainActivity : ComponentActivity() {
         alerts=prefs().getBoolean("alerts",false)
         snapshot=JSONObject(prefs().getString("snapshot","{}")!!)
         services=JSONArray(prefs().getString("services","[]")!!)
+        pending=prefs().getString("pendingCode",null)
         if(linked) runRequest("sync") else completeLogin(intent.data)
         setContent {
             MaterialTheme(colorScheme=if(isSystemInDarkTheme()) darkColorScheme(primary=Color(0xff80dbc4))
@@ -162,6 +178,7 @@ class MainActivity : ComponentActivity() {
                 Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(14.dp)) {
                     Spacer(Modifier.height(36.dp))
                     Text(t("Welcome to OTPMM","OTPMM မှ ကြိုဆိုပါတယ်"),style=MaterialTheme.typography.headlineMedium)
+                    pending?.let { retryCode -> Button(onClick={runRequest("google",retryCode)},enabled=!busy){Text(t("Retry connection","ထပ်ချိတ်မည်"))} }
                     Button(onClick={google()},enabled=!busy,modifier=Modifier.fillMaxWidth()) { Text(t("Continue with Google","Google ဖြင့် ဝင်ရန်")) }
                     Text(t("Choose your account, then tap Continue in OTPMM.","အကောင့်ရွေးပြီး အက်ပ်တွင် ဆက်သုံးရန် နှိပ်ပါ။"))
                     TextButton(onClick={fallback=!fallback}) { Text(t("Other sign-in options","အခြားနည်းဖြင့် ဝင်ရန်")) }
