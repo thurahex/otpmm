@@ -152,7 +152,8 @@ class MainActivity : ComponentActivity() {
         var query by remember { mutableStateOf("") }
         Column(Modifier.safeDrawingPadding().imePadding().padding(horizontal=18.dp)) {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                Text("OTPMM",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.primary)
+                Image(androidx.compose.ui.res.painterResource(R.drawable.wordmark),"OTPMM",Modifier.size(132.dp,30.dp))
+                Spacer(Modifier.weight(1f))
                 TextButton(onClick={my=!my;prefs().edit().putBoolean("my",my).apply()}) { Text(if(my)"English" else "မြန်မာ") }
             }
             if(busy) LinearProgressIndicator(Modifier.fillMaxWidth())
