@@ -17,7 +17,7 @@ class Expired : Exception()
 fun Context.request(op: String, value: String? = null): JSONObject {
     val store = prefs()
     val key = store.getString("key", null)
-    val data = JSONObject().put("op", op)
+    val data = if(op in listOf("deposit","ticket","reply","nativeGoogle")) JSONObject(requireNotNull(value)).put("op",op) else JSONObject().put("op",op)
     if (op == "google") data.put("code", value).put("verifier",store.getString("proof",null)).put("deviceKey",store.getString("pendingKey",null))
     if (op == "pair") data.put("code", value)
     if (op == "push") data.put("push", value ?: JSONObject.NULL)
@@ -35,7 +35,7 @@ fun Context.request(op: String, value: String? = null): JSONObject {
         conn.connectTimeout = 10000
         conn.readTimeout = 35000
         conn.setRequestProperty("Accept","application/json")
-        conn.setRequestProperty("User-Agent","OTPMM-Android/0.2.1")
+        conn.setRequestProperty("User-Agent","OTPMM-Android/1.0.0")
         if (url == "/api/mobile") {
             conn.requestMethod = "POST"
             conn.setRequestProperty("Content-Type", "application/json")
@@ -75,7 +75,7 @@ class Alerts : FirebaseMessagingService() {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel("account","Account updates",NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE)
+            .putExtra("notice",true).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE)
         manager.notify(1, Notification.Builder(this,"account").setSmallIcon(R.drawable.mark)
             .setContentTitle("OTPMM").setContentText(if(prefs().getBoolean("my",false)) "အသိပေးချက်အသစ် ရှိပါသည်" else "You have a new account update")
             .setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(open).build())
