@@ -308,9 +308,12 @@ private fun JSONObject.date()=runCatching {
         confirmButton={Button(enabled=!busy,onClick={act(confirm,selected);confirm=""}){Text(lang(my,"Confirm","အတည်ပြုမည်"))}},
         dismissButton={TextButton(onClick={confirm=""}){Text(lang(my,"Back","နောက်သို့"))}})
 }
-@Composable fun SupportView(data:JSONObject,my:Boolean,busy:Boolean,send:(String,JSONObject,()->Unit)->Unit){
+@Composable fun SupportView(data:JSONObject,my:Boolean,busy:Boolean,focus:Int,clearFocus:()->Unit,send:(String,JSONObject,()->Unit)->Unit){
     var selected by remember{mutableIntStateOf(0)}
     val tickets=data.rows("tickets")
+    LaunchedEffect(focus,data){
+        if(focus>0&&tickets.any{it.optInt("id")==focus}){selected=focus;clearFocus()}
+    }
     val ticket=tickets.find{it.optInt("id")==selected}
     var text by remember(selected){mutableStateOf("")}
     val uuid=remember(text,selected){UUID.randomUUID().toString()}

@@ -27,6 +27,21 @@ class MainActivity : ComponentActivity() {
     private var page by mutableIntStateOf(0)
     private var inbox by mutableStateOf(false)
     private var tabRefresh by mutableStateOf(false)
+    private var focusTicket by mutableIntStateOf(0)
+    private fun routeAlert(intent:Intent) {
+        if(!intent.getBooleanExtra("notice",false))return
+        val ref=intent.getLongExtra("ref",0L)
+        focusOrder=0L
+        focusTicket=0
+        inbox=false
+        when(intent.getStringExtra("page")){
+            "orders"->{page=1;focusOrder=ref}
+            "wallet"->page=2
+            "support"->{page=3;focusTicket=ref.toInt()}
+            else->inbox=true
+        }
+        intent.removeExtra("notice")
+    }
     private var focusOrder by mutableLongStateOf(0L)
     private var pending by mutableStateOf<String?>(null)
     private var linked by mutableStateOf(false)
@@ -103,10 +118,10 @@ class MainActivity : ComponentActivity() {
     }
     override fun onNewIntent(intent:Intent) {
         super.onNewIntent(intent)
-        if(linked && intent.data==null) {inbox=true;runRequest("sync")} else completeLogin(intent.data)
+        if(linked && intent.data==null) {routeAlert(intent);runRequest("sync")} else completeLogin(intent.data)
     }
     private fun clear() {
-        page=0;focusOrder=0L;inbox=false;selected="";linked=false
+        page=0;focusTicket=0;focusOrder=0L;inbox=false;selected="";linked=false
         snapshot=JSONObject()
         alerts=false
         prefs().edit().remove("key").remove("pendingKey").remove("pendingCode").remove("proof").remove("snapshot").remove("alerts").apply()
@@ -223,7 +238,7 @@ class MainActivity : ComponentActivity() {
         snapshot=JSONObject(prefs().getString("snapshot","{}")!!)
         services=JSONArray(prefs().getString("services","[]")!!)
         pending=prefs().getString("pendingCode",null)
-        if(linked && intent.getBooleanExtra("notice",false)) inbox=true
+        if(linked)routeAlert(intent)
         if(linked) runRequest("sync") else completeLogin(intent.data)
         setContent {
             MaterialTheme(colorScheme=if(isSystemInDarkTheme()) darkColorScheme(primary=Color(0xff80dbc4))
@@ -303,7 +318,7 @@ class MainActivity : ComponentActivity() {
                                 }
                                 page==1 -> OrdersView(snapshot,my,busy,focusOrder,{focusOrder=0L},{runRequest("refreshOrders")}){op,id->runRequest(op,JSONObject().put("id",id).toString())}
                                 page==2 -> WalletView(snapshot,my,busy){data,done->runRequest("deposit",data.toString(),done)}
-                                page==3 -> SupportView(snapshot,my,busy){op,data,done->runRequest(op,data.toString(),done)}
+                                page==3 -> SupportView(snapshot,my,busy,focusTicket,{focusTicket=0}){op,data,done->runRequest(op,data.toString(),done)}
                                 else -> Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){
                                     Heading(names[4])
                                     Text(snapshot.optString("email"))

@@ -84,10 +84,31 @@ class Alerts : FirebaseMessagingService() {
             checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel("account","Account updates",NotificationManager.IMPORTANCE_DEFAULT))
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java)
-            .putExtra("notice",true).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE)
-        manager.notify(1, Notification.Builder(this,"account").setSmallIcon(R.drawable.mark)
-            .setContentTitle("OTPMM").setContentText(if(prefs().getBoolean("my",false)) "အသိပေးချက်အသစ် ရှိပါသည်" else "You have a new account update")
-            .setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(open).build())
+        val key=prefs().getString("key",null)?:return
+        fun digest(value:String)=java.security.MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).joinToString(""){"%02x".format(it.toInt() and 255)}
+        if(message.data["tag"]!=digest(digest(key)).take(24))return
+        val events=runCatching{org.json.JSONArray(message.data["events"]?:"[]")}.getOrNull()?:return
+        val my=prefs().getBoolean("my",false)
+        for(i in 0 until events.length()){
+            val item=events.optJSONObject(i)?:continue
+            val id=item.optString("id").toLongOrNull()?:continue
+            val page=item.optString("page")
+            val ref=item.optString("ref").toLongOrNull()?:0L
+            val group=if(ref>0)"$page:$ref" else "notice:$id"
+            val cursor="notice_"+group
+            if(prefs().getLong(cursor,0L)>=id)continue
+            val title=item.optString(if(my)"myTitle" else "title")
+            val summary=item.optString(if(my)"mySummary" else "summary")
+            val open=PendingIntent.getActivity(this,group.hashCode(),Intent(this,MainActivity::class.java)
+                .putExtra("notice",true).putExtra("page",page).putExtra("ref",ref)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val publicVersion=Notification.Builder(this,"account").setSmallIcon(R.drawable.mark)
+                .setContentTitle("OTPMM").setContentText(if(my)"အသိပေးချက်အသစ်" else "New notification").build()
+            manager.notify(group,1,Notification.Builder(this,"account").setSmallIcon(R.drawable.mark)
+                .setContentTitle(title).setContentText(summary).setStyle(Notification.BigTextStyle().bigText(summary))
+                .setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(publicVersion)
+                .setAutoCancel(true).setContentIntent(open).build())
+            prefs().edit().putLong(cursor,id).apply()
+        }
     }
 }
