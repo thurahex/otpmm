@@ -91,8 +91,16 @@ class MainActivity : ComponentActivity() {
                 busy=false
                 runRequest("nativeGoogle",JSONObject().put("proof",proof).put("idToken",id).toString())
             }catch(e:CancellationException){throw e}
-            catch(e:androidx.credentials.exceptions.GetCredentialCancellationException){busy=false}
-            catch(e:Exception){busy=false;status=t("Google account chooser unavailable. Use browser sign-in below.","အောက်ရှိ ဘရောက်ဇာဖြင့် ဝင်ပါ။")}
+            catch(e:androidx.credentials.exceptions.GetCredentialCancellationException){
+                busy=false
+                status=t("Google sign-in did not finish. Try browser sign-in.","Google အကောင့်ဝင်ခြင်း မပြီးသေးပါ။ ဘရောက်ဇာဖြင့် ဝင်ပါ။")
+            }
+            catch(e:androidx.credentials.exceptions.GetCredentialException){
+                busy=false
+                google()
+                status=t("Google chooser unavailable. Continue in your browser.","ဘရောက်ဇာတွင် ဆက်ဝင်ပါ။")
+            }
+            catch(e:Exception){busy=false;status=t("Google configuration unavailable. Try browser sign-in.","အောက်ရှိ ဘရောက်ဇာဖြင့် ဝင်ပါ။")}
         }
     }
     private fun google() {
@@ -204,7 +212,18 @@ class MainActivity : ComponentActivity() {
                     return@launch
                 }
                 if(op=="logout") { clear();status=t("Offline. Revoke this phone on the website.","ဝဘ်ဆိုက်တွင် ဖုန်းဖြုတ်ပါ");return@launch }
-                if(op=="nativeGoogle"&&!linked){status=t("Use browser sign-in for extra verification.","ဘရောက်ဇာဖြင့် အကောင့်ဝင်ပါ။");return@launch}
+                if(op=="nativeGoogle"&&!linked){
+                    val http=(e as? ApiFailure)?.status
+                    if(http==428||http==401){
+                        google()
+                        status=if(http==428)t("Complete two-step verification in the browser.","ဘရောက်ဇာတွင် အတည်ပြုပါ။") else t("Google verification failed. Continue in your browser.","ဘရောက်ဇာဖြင့် ဆက်ဝင်ပါ။")
+                    }else status=when(http){
+                        403->t("Account unavailable. Please contact support.","အကူအညီ တောင်းပါ။")
+                        429->t("Too many attempts. Wait 10 minutes.","၁၀ မိနစ် စောင့်ပါ။")
+                        else->t("Google sign-in is unavailable. Use browser sign-in.","ဘရောက်ဇာဖြင့် ဝင်ပါ။")
+                    }
+                    return@launch
+                }
                 if(op in listOf("deposit","ticket","reply")){
                     status=when((e as? ApiFailure)?.status){
                         409->t("Duplicate transfer or closed ticket. Refresh first.","စာရင်းကို ပြန်စစ်ပါ။")

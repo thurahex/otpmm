@@ -376,7 +376,6 @@ private fun receipt(context:android.content.Context,uri:android.net.Uri):String 
     val method=if(methodId.isEmpty())methods.firstOrNull() else methods.find{it.optString("version")==methodId}
     var form by remember{mutableStateOf(false)}
     var amount by remember{mutableStateOf("")}
-    var ref by remember{mutableStateOf("")}
     var image by remember{mutableStateOf("")}
     var processing by remember{mutableStateOf(false)}
     var issue by remember{mutableStateOf(false)}
@@ -405,11 +404,11 @@ private fun receipt(context:android.content.Context,uri:android.net.Uri):String 
         if(form && method!=null)item{
             Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
                 Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                    methods.forEach{r->FilterChip(method==r,{methodId=r.optString("version");ref="";image="";issue=false},{Text(r.optString("name"))},enabled=!busy)}
+                    methods.forEach{r->FilterChip(method==r,{methodId=r.optString("version");image="";issue=false},{Text(r.optString("name"))},enabled=!busy&&!processing)}
                 }
                 val min=method.getLong("min")
                 val max=method.getLong("max")
-                val valid=(amount.toLongOrNull()?:0L) in min..max && Regex("[A-Za-z0-9_-]{5,40}").matches(ref)
+                val valid=(amount.toLongOrNull()?:0L) in min..max && image.isNotBlank() && data.optBoolean("receipts")
                 Card(Modifier.fillMaxWidth()){
                     Column(Modifier.padding(14.dp)){
                         Text(method.optString("recipient"))
@@ -419,8 +418,9 @@ private fun receipt(context:android.content.Context,uri:android.net.Uri):String 
                     }
                 }
                 OutlinedTextField(amount,{amount=it.filter{c->c in '0'..'9'}.take(7)},label={Text(lang(my,"Amount (MMK)","ငွေပမာဏ (ကျပ်)"))},modifier=Modifier.fillMaxWidth(),singleLine=true,enabled=!busy,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
-                OutlinedTextField(ref,{ref=it.trim().take(40)},label={Text(lang(my,"Transaction ID","ငွေလွှဲအမှတ်"))},modifier=Modifier.fillMaxWidth(),singleLine=true,enabled=!busy)
-                if(data.optBoolean("receipts")){
+                if(!data.optBoolean("receipts"))Text(lang(my,"Screenshot uploads unavailable. Please wait before transferring.","ပြေစာတင်၍ မရသေးပါ။ ငွေမလွှဲပါနှင့်။"))
+                else{
+                    Text(lang(my,"Payment screenshot (required)","ငွေလွှဲပြေစာပုံ ထည့်ရန် လိုအပ်ပါသည်"),style=MaterialTheme.typography.labelLarge)
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                         OutlinedButton(enabled=!busy&&!processing,onClick={runCatching{pick.launch("image/*")}.onFailure{issue=true}}){Text(lang(my,"Gallery","ပုံရွေးရန်"))}
                         OutlinedButton(enabled=!busy&&!processing,onClick={
@@ -432,12 +432,12 @@ private fun receipt(context:android.content.Context,uri:android.net.Uri):String 
                     }
                     if(processing)LinearProgressIndicator()
                     if(issue)Text(lang(my,"Choose a smaller picture.","ပုံသေး ရွေးပါ။"))
-                    if(image.isNotBlank())TextButton(onClick={image=""}){Text(lang(my,"Receipt attached • Remove","ပြေစာထည့်ပြီး • ဖယ်ရန်"))}
+                    if(image.isNotBlank())TextButton(enabled=!busy,onClick={image=""}){Text(lang(my,"Receipt attached • Remove","ပြေစာထည့်ပြီး • ဖယ်ရန်"))}
                 }
                 Text(lang(my,"Transfer first. Your balance updates after admin approval.","ငွေအရင်လွှဲပါ။ အတည်ပြုပြီးမှ လက်ကျန်ငွေ တိုးပါမည်။"),style=MaterialTheme.typography.bodySmall)
                 Button(modifier=Modifier.fillMaxWidth(),enabled=valid&&!busy&&!processing&&!issue,onClick={
-                    val body=JSONObject().put("version",method.getString("version")).put("text",ref).put("amount",amount.toInt()).put("image",image)
-                    submit(body){form=false;ref="";amount="";image=""}
+                    val body=JSONObject().put("version",method.getString("version")).put("amount",amount.toInt()).put("image",image)
+                    submit(body){form=false;amount="";image=""}
                 }){Text(lang(my,"Submit for review","စစ်ဆေးရန် ပို့မည်"))}
             }
         }

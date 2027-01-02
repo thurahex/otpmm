@@ -12,26 +12,33 @@ export async function POST(req){
  const body=await req.json().catch(()=>null)
  if(!body||typeof body.op!=='string')return denied()
  const {op,code,push}=body
- if(op==='config')return reply({client:process.env.GOOGLE_CLIENT_ID||''})
+ const googleClient=process.env.GOOGLE_ANDROID_WEB_CLIENT_ID?.trim()||process.env.GOOGLE_CLIENT_ID?.trim()
+ if(op==='config')return reply({client:googleClient||''})
  if(op==='nativeGoogle'){
   const sql=await database()
   try{
    await limit(sql,'auth:'+(req.headers.get('x-real-ip')||'local'),30)
-   const profile=await googleIdentity(body.idToken,body.proof)
-   if(profile.email===process.env.ADMIN_EMAIL?.trim().toLowerCase())return reply({},403)
+   if(!googleClient)return reply({},503)
+   const profile=await googleIdentity(body.idToken,body.proof,undefined,googleClient)
+   if(profile.email===process.env.ADMIN_EMAIL?.trim().toLowerCase())return reply({},428)
    await limit(sql,'google:'+hash(body.idToken),1)
    const [settings]=await sql`SELECT options FROM otpmm.settings WHERE id=1`
    const [member]=await sql`INSERT INTO otpmm.members(identity,email)
     SELECT ${profile.identity},${profile.email} WHERE ${settings.options?.signup!==false}
     OR EXISTS(SELECT 1 FROM otpmm.members WHERE identity=${profile.identity})
     ON CONFLICT(identity) DO UPDATE SET email=excluded.email RETURNING id,active,totp_enabled`
-   if(!member?.active||member.totp_enabled)return reply({},403)
+   if(!member?.active)return reply({},403)
+   if(member.totp_enabled)return reply({},428)
    const key=randomBytes(32).toString('base64url')
    await sql`INSERT INTO otpmm.mobile(uid,device,expires,cursor_id)
      VALUES(${member.id},${hash(key)},now()+interval '30 days',(SELECT coalesce(max(id),0) FROM otpmm.notifications))
      ON CONFLICT(uid) DO UPDATE SET device=excluded.device,expires=excluded.expires,cursor_id=excluded.cursor_id,pair=NULL,pair_until=NULL,push=NULL`
    return reply({token:key})
-  }catch{return denied()}
+  }catch(e){
+   if(e?.message==='Rate limit')return reply({},429)
+   if(e?.code==='ERR_JWKS_TIMEOUT'||e instanceof TypeError)return reply({},503)
+   return denied()
+  }
  }
  const token=req.headers.get('authorization')?.match(/^Bearer ([\w-]{43})$/)?.[1]
  const web=['issue','revoke','finish','dismiss'].includes(op)

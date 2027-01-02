@@ -5,7 +5,8 @@ import {after} from 'next/server'
 import {notifyDeposit} from '../../lib/deposit-mail.mjs'
 import {revalidatePath} from 'next/cache'
 import {blocked} from '../../lib/inbox.mjs'
-import {manage,resolveTransfer} from '../../lib/payments.mjs'
+import {submitDeposit} from '../../lib/submit-deposit.mjs'
+import {manage} from '../../lib/payments.mjs'
 import {rateConfig,internalTitle} from '../../lib/quotes.mjs'
 import {readSeo} from '../../lib/seo.mjs'
 import {offer,preferences,settingChange} from '../../lib/directory.mjs'
@@ -65,7 +66,7 @@ export async function update(form){
    if((op==='saved'||op==='order')&&!item.visible)throw Error()
    const request=uid+':'+op+':'+key
    await limit(sql,'user:'+uid,90)
-   if(['ticket','deposit','saved','order'].includes(op)&&(!title||!/^[a-f0-9-]{36}$/.test(key)))throw Error()
+   if(['ticket','saved','order'].includes(op)&&(!title||!/^[a-f0-9-]{36}$/.test(key)))throw Error()
    if(op==='passwd'){
     await limit(sql,'passwd:'+uid,6)
     const currentPassword=String(form.get('current')||''),nextPassword=String(form.get('password')||''),confirm=String(form.get('confirm')||'')
@@ -78,36 +79,19 @@ export async function update(form){
     next='/portal?tab=security&ok=1'
    }else if(['order','cancel','finish'].includes(op)){
     next=await checkout({sql,uid,token,settings,op,id,title,amount,key,operator:form.get('operator')||''})
-   }else if(op==='ticket'||op==='saved'||op==='deposit'){
-    if(op==='deposit'&&(!valid||!/^[\w-]{5,40}$/.test(title)))throw Error()
-    const ref=op==='deposit'?'live:deposit:'+title.toLowerCase():op==='saved'?uid+':saved:'+title:request
-    const transfer=op==='deposit'?{method:resolveTransfer(cfg,form,amount)}:null
-    const image=transfer&&form.get('image')
-    let receipt=null
-    if(image&&image.size){
-     if(!configured())fail('RECEIPT_FAILED')
-     await limit(sql,'receipt:'+uid,8)
-     receipt=randomUUID()+'.webp'
-     try{await object('PUT',receipt,await compressReceipt(image))}
-     catch{fail('RECEIPT_FAILED')}
-    }
-    let created
-    try{
-     const insert=sql`INSERT INTO otpmm.activity(uid,kind,title,amount,state,request,quote,receipt)
-      SELECT ${uid},${op},${title},${op==='deposit'?amount:0},${op==='ticket'?'open':op==='deposit'?'pending':'saved'},${ref},${JSON.stringify(transfer)}::jsonb,${receipt}
-      FROM otpmm.settings WHERE id=1 AND options=${JSON.stringify(settings.options)}::jsonb
-      AND (${!receipt} OR (SELECT count(*) FROM otpmm.activity WHERE receipt IS NOT NULL)<10000) RETURNING id`
-     created=receipt?(await sql.transaction([sql`SELECT pg_advisory_xact_lock(761339102)`,insert]))[1]:await insert
-     if(!created.length)throw Error()
-    }catch(error){
-     if(receipt){
-      const linked=await sql`SELECT id FROM otpmm.activity WHERE receipt=${receipt} LIMIT 1`
-      if(!linked.length)await object('DELETE',receipt)
-     }
-     throw error
-    }
-    if(op==='deposit')after(()=>notifyDeposit({id:created[0].id,amount,uid}))
-    next='/portal?tab='+({ticket:'support',deposit:'wallet',saved:'saved'}[op])+'&ok=1'
+   }else if(op==='deposit'){
+    const result=await submitDeposit({sql,settings,cfg,uid,amount,version:form.get('version'),file:form.get('image'),token})
+    if(result.status===409)fail('RECEIPT_DUPLICATE')
+    if(result.status!==200)fail('RECEIPT_FAILED')
+    after(()=>notifyDeposit({id:result.id,amount,uid}))
+    next='/portal?tab=wallet&ok=1'
+   }else if(op==='ticket'||op==='saved'){
+    const ref=op==='saved'?uid+':saved:'+title:request
+    const created=await sql`INSERT INTO otpmm.activity(uid,kind,title,amount,state,request,quote)
+      SELECT ${uid},${op},${title},0,${op==='ticket'?'open':'saved'},${ref},'null'::jsonb
+      FROM otpmm.settings WHERE id=1 AND options=${JSON.stringify(settings.options)}::jsonb RETURNING id`
+    if(!created.length)throw Error()
+    next='/portal?tab='+(op==='ticket'?'support':'saved')+'&ok=1'
    }else if(op==='remove'){
     await sql`DELETE FROM otpmm.activity WHERE id=${id} AND uid=${uid} AND kind='saved'`
    }else if(op==='reply'&&title){

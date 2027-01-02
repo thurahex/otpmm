@@ -101,6 +101,7 @@ export default async function Portal({searchParams}){
   order:['This number is unavailable. Your wallet was not charged.','ဤနံပါတ် မရနိုင်ပါ။ ပိုက်ဆံအိတ်မှ နှုတ်မထားပါ။'],
   PAUSED:['Number purchases are paused for maintenance.','ပြုပြင်နေသဖြင့် နံပါတ်ဝယ်ယူမှု ခေတ္တရပ်ထားသည်။'],
   ORDERS_DISABLED:['Number purchases are currently disabled.','နံပါတ်ဝယ်ယူမှုကို ခေတ္တပိတ်ထားသည်။'],
+  RECEIPT_DUPLICATE:['This screenshot has already been submitted. Check your top-up history or contact support.','ဤပြေစာပုံကို တင်ထားပြီးပါပြီ။ ငွေဖြည့်မှတ်တမ်းကို စစ်ပါ။'],
   RECEIPT_FAILED:['Receipt upload failed. Check your wallet before retrying.','ပြေစာတင်၍ မရပါ။ ထပ်မတင်မီ ငွေစာရင်းကို စစ်ဆေးပါ။'],
   NO_SUPPLIER:['Number purchases are temporarily unavailable.','နံပါတ်ဝယ်ယူမှု ခေတ္တ မရနိုင်ပါ။'],
   UNAVAILABLE:['This number is unavailable right now. Your wallet was not charged.','ဤနံပါတ် ယခု မရနိုင်ပါ။ ပိုက်ဆံအိတ်မှ နှုတ်မထားပါ။'],

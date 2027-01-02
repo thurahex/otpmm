@@ -76,7 +76,7 @@ export default async function Admin({searchParams}){
  if(row?.kind==='ticket')thread=await sql`SELECT staff,body,created FROM otpmm.messages WHERE record=${row.id} ORDER BY id`
  const catalog=section==='catalog',adding=catalog&&q.view==='new'
  function action(op,text,danger=false){
-  return <form action={update}>{base}<input type="hidden" name="id" value={row.id}/><input type="hidden" name="title" value={row.title||''}/>{op==='approve'&&<label><input type="checkbox" name="verified" required/> I verified the reference, sender and amount in the receiving account.</label>}<button className={danger?'danger':''} name="op" value={op}>{text}</button></form>
+  return <form action={update}>{base}<input type="hidden" name="id" value={row.id}/><input type="hidden" name="title" value={row.title||''}/>{op==='approve'&&<label><input type="checkbox" name="verified" required/> I matched the screenshot to a payment in the receiving account and confirmed it has not been credited before.</label>}<button className={danger?'danger':''} name="op" value={op}>{text}</button></form>
  }
  const cards=[['members','Customers',counts.members],['order','Orders',counts.orders],['deposit','Pending deposits',counts.pending],['ticket','Open tickets',counts.tickets]]
  return <div className="desk">
