@@ -20,8 +20,18 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    val uploadStore = System.getenv("OTPMM_STORE_FILE")
+    if (!uploadStore.isNullOrBlank()) {
+        signingConfigs.create("upload") {
+            storeFile = file(uploadStore)
+            storePassword = System.getenv("OTPMM_STORE_PASSWORD")
+            keyAlias = System.getenv("OTPMM_KEY_ALIAS")
+            keyPassword = System.getenv("OTPMM_KEY_PASSWORD")
+        }
+    }
     buildTypes {
         release {
+            if (!uploadStore.isNullOrBlank()) signingConfig = signingConfigs.getByName("upload")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
@@ -31,6 +41,7 @@ android {
 kotlin { jvmToolchain(17) }
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2025.05.01"))
+    implementation("androidx.fragment:fragment:1.8.9")
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.foundation:foundation")
