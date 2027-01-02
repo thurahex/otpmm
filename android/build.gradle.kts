@@ -1,0 +1,39 @@
+plugins {
+    id("com.android.application") version "8.10.1"
+    id("org.jetbrains.kotlin.android") version "2.1.21"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.1.21"
+    id("com.google.gms.google-services") version "4.4.2" apply false
+}
+if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
+android {
+    namespace = "com.otpmm.app"
+    compileSdk = 36
+    defaultConfig {
+        applicationId = "com.otpmm.app"
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+    buildFeatures { compose = true }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
+    }
+}
+kotlin { jvmToolchain(17) }
+dependencies {
+    implementation(platform("androidx.compose:compose-bom:2025.05.01"))
+    implementation("androidx.activity:activity-compose:1.10.1")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.0")
+    implementation("com.google.firebase:firebase-messaging:24.1.1")
+}

@@ -1,5 +1,6 @@
 'use server'
 import {checkCharge} from '../../lib/charge.mjs'
+import {deliver} from '../../lib/mobile-push.mjs'
 import {after} from 'next/server'
 import {notifyDeposit} from '../../lib/deposit-mail.mjs'
 import {revalidatePath} from 'next/cache'
@@ -62,6 +63,7 @@ export async function update(form){
   }else{
    const user=await current(sql,token)
    if(!user)throw Error()
+   if(process.env.FCM_SERVICE_ACCOUNT&&!['read','saved','passwd'].includes(op))after(()=>deliver(sql))
    const uid=user.id,id=Number(form.get('id')||0),amount=Number(form.get('amount'))
    const rawTitle=String(form.get('title')||'').trim().slice(0,500)
    const title=['order','saved'].includes(op)?internalTitle(rawTitle):rawTitle

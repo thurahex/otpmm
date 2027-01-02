@@ -1,0 +1,210 @@
+package com.otpmm.app
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
+import com.google.firebase.FirebaseApp
+import com.google.firebase.messaging.FirebaseMessaging
+import kotlinx.coroutines.*
+import org.json.JSONArray
+import org.json.JSONObject
+
+class MainActivity : ComponentActivity() {
+    private var linked by mutableStateOf(false)
+    private var snapshot by mutableStateOf(JSONObject())
+    private var busy by mutableStateOf(false)
+    private var status by mutableStateOf("")
+    private var my by mutableStateOf(false)
+    private var alerts by mutableStateOf(false)
+    private var services by mutableStateOf(JSONArray())
+    private var countries by mutableStateOf(JSONArray())
+    private var selected by mutableStateOf("")
+    private fun t(en:String, mm:String) = if (my) mm else en
+    private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        if (it) registerPush() else status = t("Notifications blocked","အသိပေးချက် ပိတ်ထားသည်")
+    }
+    private fun open(tab:String) {
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$SITE/portal?tab=$tab")))
+    }
+    private fun clear() {
+        linked=false
+        snapshot=JSONObject()
+        alerts=false
+        prefs().edit().remove("key").remove("snapshot").remove("alerts").apply()
+        getSystemService(android.app.NotificationManager::class.java).cancelAll()
+    }
+    private fun registerPush() {
+        if (FirebaseApp.getApps(this).isEmpty()) {
+            status=t("Firebase is missing from this build.","Firebase မပါဝင်သေးပါ")
+            return
+        }
+        FirebaseMessaging.getInstance().token.addOnCompleteListener(this) { task ->
+            if (task.isSuccessful && linked) runRequest("push",task.result)
+            else status=t("Could not register this phone.","ဖုန်းချိတ်ဆက်မရပါ")
+        }
+    }
+    private fun runRequest(op:String, value:String?=null) {
+        if (busy) return
+        busy=true
+        status=""
+        lifecycleScope.launch {
+            try {
+                val res=withContext(Dispatchers.IO) { request(op,value) }
+                when(op) {
+                    "logout" -> clear()
+                    "push" -> {
+                        alerts=value!=null
+                        prefs().edit().putBoolean("alerts",alerts).apply()
+                    }
+                    "services","countries" -> {
+                        val rows=res.getJSONArray("items")
+                        check(res.getString("status")=="ok")
+                        if(op=="services") services=rows else countries=rows
+                        prefs().edit().putString(op+(value?:""),rows.toString()).apply()
+                    }
+                    else -> {
+                        if(op=="pair"){
+                            prefs().edit().putString("key",res.getString("token")).apply()
+                            linked=true
+                        }
+                        val data=if(op=="pair") withContext(Dispatchers.IO){request("sync")} else res
+                        data.put("time",java.text.DateFormat.getDateTimeInstance(3,3).format(java.util.Date()))
+                        snapshot=data
+                        prefs().edit().putString("snapshot",data.toString()).apply()
+                    }
+                }
+            } catch(e:Expired) {
+                clear()
+                status=t("Link your phone again.","ဖုန်းပြန်ချိတ်ပါ")
+            } catch(e:CancellationException) { throw e }
+            catch(e:Exception) {
+                if(op=="logout") { clear();status=t("Offline. Revoke this phone on the website.","ဝဘ်ဆိုက်တွင် ဖုန်းဖြုတ်ပါ");return@launch }
+                status=if(op=="pair"&&!linked)t("Check the code and connection.","ကုဒ်နှင့် အင်တာနက် စစ်ပါ")
+                    else t("Refresh failed. Saved data may be outdated.","အချက်အလက်ဟောင်း ဖြစ်နိုင်ပါသည်")
+            } finally { busy=false }
+        }
+    }
+    override fun onCreate(state: Bundle?) {
+        super.onCreate(state)
+        enableEdgeToEdge()
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        linked=prefs().contains("key")
+        my=prefs().getBoolean("my",false)
+        alerts=prefs().getBoolean("alerts",false)
+        snapshot=JSONObject(prefs().getString("snapshot","{}")!!)
+        services=JSONArray(prefs().getString("services","[]")!!)
+        if(linked) runRequest("sync")
+        setContent {
+            MaterialTheme(colorScheme=if(isSystemInDarkTheme()) darkColorScheme(primary=Color(0xff80dbc4))
+                else lightColorScheme(primary=Color(0xff006b59))) {
+                Surface(Modifier.fillMaxSize()) { Screen() }
+            }
+        }
+    }
+
+    @Composable private fun Screen() {
+        var tab by remember { mutableIntStateOf(0) }
+        var code by remember { mutableStateOf("") }
+        var query by remember { mutableStateOf("") }
+        Column(Modifier.safeDrawingPadding().imePadding().padding(horizontal=18.dp)) {
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                Text("OTPMM",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.primary)
+                TextButton(onClick={my=!my;prefs().edit().putBoolean("my",my).apply()}) { Text(if(my)"English" else "မြန်မာ") }
+            }
+            if(busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if(status.isNotEmpty()) Text(status,color=MaterialTheme.colorScheme.error)
+            if(!linked) {
+                Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+                    Spacer(Modifier.height(36.dp))
+                    Text(t("Connect your account","အကောင့်ချိတ်ဆက်ပါ"),style=MaterialTheme.typography.headlineMedium)
+                    Text(t("Sign in on otpmm.com, then copy the Android pairing code from Security.","otpmm.com တွင် ဝင်ပြီး လုံခြုံရေးမှ Android ကုဒ်ကို ကူးပါ။"))
+                    OutlinedButton(onClick={open("security")}) { Text(t("Open Security","လုံခြုံရေး ဖွင့်ရန်")) }
+                    OutlinedTextField(code,{ code=it.trim().lowercase().take(24) },singleLine=true,label={Text(t("Pairing code","ချိတ်ဆက်ကုဒ်"))},modifier=Modifier.fillMaxWidth())
+                    Button(onClick={runRequest("pair",code);code=""},enabled=code.length==24&&!busy,modifier=Modifier.fillMaxWidth()){Text(t("Connect","ချိတ်ဆက်မည်"))}
+                }
+                return
+            }
+            val tabs=listOf(t("Inbox","စာများ"),t("Services","ဝန်ဆောင်မှု"),t("Account","အကောင့်"))
+            TabRow(selectedTabIndex=tab) {
+                tabs.forEachIndexed { i,title -> Tab(selected=tab==i,onClick={
+                    tab=i
+                    if(i==1&&services.length()==0) runRequest("services")
+                },text={Text(title)}) }
+            }
+            Spacer(Modifier.height(14.dp))
+            when(tab) {
+                0 -> LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                    item {
+                        Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.primaryContainer)){
+                            Column(Modifier.padding(18.dp)) {
+                                Text(t("Wallet balance","လက်ကျန်ငွေ"))
+                                Text(if(snapshot.has("balance")) "%,d MMK".format(snapshot.optLong("balance")) else "—",style=MaterialTheme.typography.headlineMedium)
+                                Text(snapshot.optString("time"),style=MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                        TextButton(onClick={runRequest("sync")},enabled=!busy){Text(t("Refresh","ပြန်စစ်မည်"))}
+                    }
+                    val inbox=snapshot.optJSONArray("inbox")?:JSONArray()
+                    if(inbox.length()==0)item { Text(t("No updates yet","အသိပေးချက် မရှိသေးပါ")) }
+                    items(inbox.length()){ i ->
+                        val row=inbox.getJSONObject(i)
+                        Text(row.getString("body"))
+                        Text(row.optString("created").take(16).replace("T"," ")+" UTC",style=MaterialTheme.typography.labelSmall)
+                        HorizontalDivider()
+                    }
+                }
+                1 -> {
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        if(selected.isNotEmpty()) TextButton(enabled=!busy,onClick={selected="";query=""}){Text("‹ $selected")}
+                        TextButton(enabled=!busy,onClick={if(selected.isEmpty()) runRequest("services") else runRequest("countries",selected)}){Text(t("Refresh","ပြန်စစ်မည်"))}
+                    }
+                    OutlinedTextField(query,{query=it},singleLine=true,label={Text(t("Search","ရှာရန်"))},modifier=Modifier.fillMaxWidth())
+                    Text(t("Saved listings • Availability may change","သိမ်းထားသောစာရင်း • ပြောင်းလဲနိုင်သည်"),style=MaterialTheme.typography.bodySmall)
+                    val rows=if(selected.isEmpty())services else countries
+                    val filtered=(0 until rows.length()).map{rows.getJSONObject(it)}.filter{it.optString("name").contains(query,true)}
+                    LazyColumn {
+                        items(filtered){ row ->
+                            Row(Modifier.fillMaxWidth().clickable(enabled=selected.isEmpty()&&!busy){
+                                selected=row.getString("id");query=""
+                                countries=JSONArray(prefs().getString("countries"+selected,"[]")!!)
+                                if(countries.length()==0)runRequest("countries",selected)
+                            }.padding(vertical=14.dp)){
+                                Text(row.getString("name"),Modifier.weight(1f))
+                                Text(if(selected.isEmpty())row.optString("countries")+" ›" else row.optString("price")+" MMK")
+                            }
+                            HorizontalDivider()
+                        }
+                    }
+                }
+                else -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Row(verticalAlignment=Alignment.CenterVertically){
+                        Text(t("Push notifications","အသိပေးချက်များ"),Modifier.weight(1f))
+                        Switch(checked=alerts,enabled=!busy,onCheckedChange={
+                            if(!it)runRequest("push")
+                            else if(android.os.Build.VERSION.SDK_INT>=33)permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                            else registerPush()
+                        })
+                    }
+                    for((id,label) in listOf("support" to t("Support","အကူအညီ"),"security" to t("Security","လုံခြုံရေး"),"privacy" to t("Privacy","ကိုယ်ရေးလုံခြုံမှု"))){
+                        TextButton(onClick={open(id)}){Text(label+" ↗")}
+                    }
+                    OutlinedButton(enabled=!busy,onClick={runRequest("logout");tab=0}){Text(t("Disconnect phone","ဖုန်းဖြုတ်မည်"))}
+                }
+            }
+        }
+    }
+}

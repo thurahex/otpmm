@@ -1,3 +1,4 @@
+import MobileLink from './MobileLink'
 import Brand from '../Brand'
 import {metadataFor,pages} from '../../lib/seo.mjs'
 export async function generateMetadata({searchParams}){
@@ -150,6 +151,7 @@ export default async function Portal({searchParams}){
  {tab!=='orders'&&tab!=='wallet'&&tab!=='security'&&<h2>{menus.find(x=>x[0]===tab)[1]}</h2>}
  {tab==='wallet'&&<TopUp receipts={configured()} en={en} balance={balance} requestKey={randomUUID()} paused={cfg.paused} options={cfg.deposits&&!cfg.paused?methods(cfg).filter(m=>m.enabled):[]}/>} 
  {tab==='support'&&<article><form action={update}>{base}{hidden('key',randomUUID())}<textarea maxLength={500} name="title" placeholder={t('Describe your issue. Never share passwords or codes.','အခက်အခဲကို ရေးပါ။ စကားဝှက်နှင့် ကုဒ်များ မပို့ပါနှင့်။')} required/>{btn('ticket',t('Open ticket','အကူအညီ တောင်းရန်'))}</form></article>}
+ {tab==='security'&&security&&<MobileLink en={en}/>}
  {tab==='security'&&security&&<Security en={en} email={user.email} method={security.method} passwordSet={security.passwordSet} admin={user.admin} adminMember={security.adminMember} totpEnabled={security.totpEnabled} recoveryCount={security.recoveryCount}/>}
 
  {tab==='orders'&&<Orders en={en} orders={orderViews}/>}
