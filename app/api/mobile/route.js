@@ -6,6 +6,7 @@ import {current,database,hash,limit} from '../../../lib/cloud.mjs'
 
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store'}})
 const denied=()=>reply({error:'Unauthorized'},401)
+export const maxDuration=60
 export async function POST(req){
  if(req.headers.get('content-type')?.split(';')[0]!=='application/json'||Number(req.headers.get('content-length'))>1100000)return denied()
  const body=await req.json().catch(()=>null)
@@ -84,7 +85,7 @@ export async function POST(req){
   await sql`DELETE FROM otpmm.mobile WHERE device=${hash(token)}`
   return reply({ok:true})
  }
- if(!['sync','push','deposit','ticket','reply'].includes(op))return denied()
+ if(!['sync','push','deposit','ticket','reply','order','cancel','finish','detail','refreshOrders'].includes(op))return denied()
  const [user]=op!=='push'?await sql`SELECT d.uid FROM otpmm.mobile d JOIN otpmm.members m ON m.id=d.uid WHERE m.active AND d.device=${hash(token)} AND d.expires>now()` : await sql`UPDATE otpmm.mobile d SET push=${push||null}
  FROM otpmm.members m WHERE d.uid=m.id AND m.active AND d.device=${hash(token)} AND d.expires>now() RETURNING d.uid`
  if(!user)return denied()

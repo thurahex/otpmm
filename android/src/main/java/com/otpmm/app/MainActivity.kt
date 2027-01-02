@@ -27,6 +27,7 @@ class MainActivity : ComponentActivity() {
     private var page by mutableIntStateOf(0)
     private var inbox by mutableStateOf(false)
     private var tabRefresh by mutableStateOf(false)
+    private var focusOrder by mutableLongStateOf(0L)
     private var pending by mutableStateOf<String?>(null)
     private var linked by mutableStateOf(false)
     private var snapshot by mutableStateOf(JSONObject())
@@ -105,7 +106,7 @@ class MainActivity : ComponentActivity() {
         if(linked && intent.data==null) {inbox=true;runRequest("sync")} else completeLogin(intent.data)
     }
     private fun clear() {
-        page=0;inbox=false;selected="";linked=false
+        page=0;focusOrder=0L;inbox=false;selected="";linked=false
         snapshot=JSONObject()
         alerts=false
         prefs().edit().remove("key").remove("pendingKey").remove("pendingCode").remove("proof").remove("snapshot").remove("alerts").apply()
@@ -142,10 +143,17 @@ class MainActivity : ComponentActivity() {
                     }
                     else -> {
                         val login=op=="pair"||op=="google"||op=="nativeGoogle"
-                        val changed=op in listOf("deposit","ticket","reply")
+                        val orderAction=op in listOf("order","cancel","finish")
+                        val changed=orderAction||op in listOf("deposit","ticket","reply")
                         if(changed){
                             saved()
-                            status=if(op=="deposit")t("Top-up submitted for review","စစ်ဆေးရန် ပို့ထားပါပြီ") else t("Message sent","ပို့ပြီးပါပြီ")
+                            if(orderAction){
+                                focusOrder=if(op=="order")res.optLong("id") else 0L
+                                page=1
+                                inbox=false
+                                selected=""
+                                status=if(op=="order")t("Order placed","အော်ဒါတင်ပြီးပါပြီ") else t("Order updated","အော်ဒါ ပြင်ပြီးပါပြီ")
+                            }else status=if(op=="deposit")t("Top-up submitted for review","စစ်ဆေးရန် ပို့ထားပါပြီ") else t("Message sent","ပို့ပြီးပါပြီ")
                         }
                         if(login){
                             prefs().edit().remove("pendingKey").remove("pendingCode").remove("proof").putString("key",res.getString("token")).apply()
@@ -165,6 +173,21 @@ class MainActivity : ComponentActivity() {
                 status=t("Link your phone again.","ဖုန်းပြန်ချိတ်ပါ")
             } catch(e:CancellationException) { throw e }
             catch(e:Exception) {
+                if(op in listOf("order","cancel","finish")){
+                    val reason=(e as? OrderFailure)?.reason
+                    status=when(reason){
+                        "PRICE_CHANGED" -> t("Price changed. Refresh before buying.","ဈေးပြောင်းသွားပါပြီ။ ပြန်စစ်ပါ။")
+                        "INSUFFICIENT_FUNDS" -> t("Please top up your wallet.","ငွေထပ်ဖြည့်ပါ။")
+                        "PAUSED","ORDERS_DISABLED" -> t("Orders are paused.","ခေတ္တပိတ်ထားပါသည်။")
+                        "NO_NUMBERS","UNAVAILABLE" -> t("Unavailable. Refresh the list.","စာရင်းပြန်စစ်ပါ။")
+                        "REVIEW" -> t("Payment under review. Do not reorder.","စစ်ဆေးနေပါသည်။ ထပ်မဝယ်ပါနှင့်။")
+                        "SMS_ALREADY_RECEIVED","CANCEL_NOT_ALLOWED","FINISH_NOT_ALLOWED" -> t("Status changed. Refresh orders.","အော်ဒါပြန်စစ်ပါ။")
+                        else -> t("Check orders before trying again.","ထပ်မဝယ်မီ အော်ဒါကို စစ်ပါ။")
+                    }
+                    if(reason==null||reason=="REVIEW") {page=1;inbox=false;selected=""}
+                    else if(reason=="PRICE_CHANGED"||reason=="UNAVAILABLE")selected=""
+                    return@launch
+                }
                 if(op=="logout") { clear();status=t("Offline. Revoke this phone on the website.","ဝဘ်ဆိုက်တွင် ဖုန်းဖြုတ်ပါ");return@launch }
                 if(op=="nativeGoogle"&&!linked){status=t("Use browser sign-in for extra verification.","ဘရောက်ဇာဖြင့် အကောင့်ဝင်ပါ။");return@launch}
                 if(op in listOf("deposit","ticket","reply")){
@@ -221,7 +244,7 @@ class MainActivity : ComponentActivity() {
                 Spacer(Modifier.weight(1f))
                 if(linked){
                     TextButton(onClick={inbox=!inbox}){Text(t("Inbox","စာများ"))}
-                    IconButton(onClick={runRequest("sync")},enabled=!busy){Icon(androidx.compose.ui.res.painterResource(R.drawable.refresh),t("Refresh","ပြန်စစ်ရန်"))}
+                    IconButton(onClick={runRequest(if(page==1)"refreshOrders" else "sync")},enabled=!busy){Icon(androidx.compose.ui.res.painterResource(R.drawable.refresh),t("Refresh","ပြန်စစ်ရန်"))}
                 }
                 TextButton(onClick={my=!my;prefs().edit().putBoolean("my",my).apply()}) { Text(if(my)"English" else "မြန်မာ") }
             }
@@ -248,7 +271,8 @@ class MainActivity : ComponentActivity() {
             val names=listOf(t("Home","ပင်မ"),t("Orders","အော်ဒါ"),t("Wallet","ငွေ"),t("Support","အကူအညီ"),t("Account","အကောင့်"))
             val icons=listOf(R.drawable.home,R.drawable.orders,R.drawable.wallet,R.drawable.support,R.drawable.account)
             fun change(i:Int){
-                page=i;inbox=false
+                page=i;inbox=false;status=""
+                if(i==1&&!busy){focusOrder=0;runRequest("refreshOrders")}
                 if(i==0 && services.length()==0&&!busy) runRequest("services")
             }
             androidx.activity.compose.BackHandler(enabled=inbox||selected.isNotEmpty()||page!=0){
@@ -267,7 +291,7 @@ class MainActivity : ComponentActivity() {
                         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal=4.dp)){
                             when {
                                 inbox -> InboxView(snapshot,my){inbox=false}
-                                page==0 -> Directory(snapshot,services,selected,countries,my,busy,{change(2)},{open("home")}){ id ->
+                                page==0 -> Directory(snapshot,services,selected,countries,my,busy,{change(2)},{payload->runRequest("order",payload.toString())}){ id ->
                                     if(id==null) selected=""
                                     else if(id.isEmpty()) runRequest("services")
                                     else {
@@ -277,7 +301,7 @@ class MainActivity : ComponentActivity() {
                                         if(reload||countries.length()==0)runRequest("countries",id)
                                     }
                                 }
-                                page==1 -> OrdersView(snapshot,my){open("orders")}
+                                page==1 -> OrdersView(snapshot,my,busy,focusOrder,{focusOrder=0L},{runRequest("refreshOrders")}){op,id->runRequest(op,JSONObject().put("id",id).toString())}
                                 page==2 -> WalletView(snapshot,my,busy){data,done->runRequest("deposit",data.toString(),done)}
                                 page==3 -> SupportView(snapshot,my,busy){op,data,done->runRequest(op,data.toString(),done)}
                                 else -> Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){
@@ -291,7 +315,7 @@ class MainActivity : ComponentActivity() {
                                             else registerPush()
                                         })
                                     }
-                                    for((id,label) in listOf("saved" to t("Saved","သိမ်းထားသည်"),"security" to t("Security","လုံခြုံရေး"),"terms" to t("Terms","စည်းမျဉ်းများ"),"privacy" to t("Privacy","ကိုယ်ရေးလုံခြုံမှု"))){
+                                    for((id,label) in listOf("saved" to t("Website bookmarks","ဝဘ်ဆိုက်တွင် သိမ်းထားသည်"),"security" to t("Security","လုံခြုံရေး"),"terms" to t("Terms","စည်းမျဉ်းများ"),"privacy" to t("Privacy","ကိုယ်ရေးလုံခြုံမှု"))){
                                         TextButton(onClick={open(id)}){Text(label+" ↗")}
                                     }
                                     Text(t("Your browser session stays signed in separately.","ဘရောက်ဇာမှ သီးခြားထွက်ပါ။"),style=MaterialTheme.typography.bodySmall)
@@ -299,7 +323,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
-                        if(!wide)NavigationBar(windowInsets=WindowInsets(0,0,0,0)){
+                        if(!wide)NavigationBar(modifier=Modifier.height(68.dp),windowInsets=WindowInsets(0,0,0,0)){
                             names.forEachIndexed{i,n->NavigationBarItem(selected=page==i&&!inbox,onClick={change(i)},icon={Icon(androidx.compose.ui.res.painterResource(icons[i]),n)},label={Text(n,maxLines=1,style=MaterialTheme.typography.labelSmall)},alwaysShowLabel=this@BoxWithConstraints.maxWidth>=350.dp)}
                         }
                     }
